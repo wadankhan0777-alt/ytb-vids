@@ -1,43 +1,61 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reminders</title><meta name="claude:search" content="A swipe-up feed of short Islamic reminders quoted from books, each with its page number. Swipe through cards and save favourites.">
-<style>
-:root{--bg:#f6f1e7;--fg:#22302a;--mute:#6d7a70;--accent:#2f6b4f}
-@media (prefers-color-scheme:dark){:root{--bg:#121714;--fg:#ece7da;--mute:#8f9c93;--accent:#7fc4a0}}
-*{box-sizing:border-box;margin:0}html,body{height:100%;background:var(--bg);color:var(--fg);font-family:Georgia,serif}
-#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
-section{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:72px 28px 40px}
-.body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center;gap:18px;max-width:560px;width:100%;margin:auto}
-h2{font:600 14px system-ui;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
-p{font-size:clamp(20px,5.6vw,28px);line-height:1.5}small{font:14px/1.5 system-ui;color:var(--mute)}
-button,a.btn{font:600 16px system-ui;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:99px;padding:11px 22px;cursor:pointer;text-decoration:none;align-self:flex-start}
-button.on{background:var(--accent);color:var(--bg)}
-nav{position:fixed;top:12px;left:0;right:0;display:flex;gap:8px;justify-content:center}nav button{padding:7px 18px;background:var(--bg)}nav button.on{background:var(--accent)}
-iframe{width:100%;aspect-ratio:16/9;flex:none;border:0;border-radius:12px}
-</style></head><body>
-<nav><button id="all" class="on">All</button><button id="saved">Saved</button></nav><div id="feed"></div>
-<script>
-const CARDS=[{"id": "j11", "book": "Spiritual Disease and Its Cure", "page": 11, "title": "Dua", "text": "Supplication is one of the most beneficial cures. It is the enemy of affliction, challenging and treating it, by preventing it from occurring; it removes it or weakens it if it falls upon a believer."}, {"id": "j21", "book": "Spiritual Disease and Its Cure", "page": 21, "title": "ʿUmar on dua (quoted in the book)", "text": "“I do not worry too much about the reply to my supplication. I am only concerned about the supplication itself. If your supplication is sincere, the answer will come with it.”"}, {"id": "j32", "book": "Spiritual Disease and Its Cure", "page": 32, "title": "Thinking well of Allah", "text": "Whoever ponders well over this matter knows that thinking good of the Lord is the way to perfect one’s deeds."}, {"id": "j52a", "book": "Spiritual Disease and Its Cure", "page": 52, "title": "Hope or self-deception?", "text": "If a good opinion advocates work and action then it is correct, however if it recommends idleness and indulgence in sins, then it is deception."}, {"id": "j53", "book": "Spiritual Disease and Its Cure", "page": 53, "title": "Real hope", "text": "Whoever hopes for something to happen, is required to take three steps: First, to love the thing he/she hopes for. Second, to know that his/her hope could slip away. Third, to endeavour to obtain this according to his/her ability."}, {"id": "j57", "book": "Spiritual Disease and Its Cure", "page": 57, "title": "Sins are poison", "text": "Sins harm the doer; its harm to the heart is like the effect of poison on the body, according to the degree of the damage done."}, {"id": "j71", "book": "Spiritual Disease and Its Cure", "page": 71, "title": "Knowledge is a light", "text": "Knowledge is a light that Allah places inside the heart of His Servant, however (committing) a sin extinguishes such a light."}, {"id": "j71b", "book": "Spiritual Disease and Its Cure", "page": 71, "title": "A scholar of the past (quoted)", "text": "“When I disobey Allah, I see its effect in the conduct of my wife and my (riding) camel towards me.”"}, {"id": "j74a", "book": "Spiritual Disease and Its Cure", "page": 74, "title": "Good brings more good", "text": "When a person does a good deed, another good deed besides it says: ‘Do me as well.’ If he does it, a third one says likewise, and so on. (A scholar of the past, quoted in the book)"}, {"id": "j74b", "book": "Spiritual Disease and Its Cure", "page": 74, "title": "Sins weaken the will", "text": "Sins weaken the determination of the heart, and strengthen the willpower to commit more sins."}, {"id": "j103", "book": "Spiritual Disease and Its Cure", "page": 103, "title": "The cure for the heart", "text": "Sins are the ailments of the heart, and there is no cure for the heart, except giving up those sins."}, {"id": "j103b", "book": "Spiritual Disease and Its Cure", "page": "103–104", "title": "Real blessing", "text": "The real blessing is that which a person feels in his/her heart, and the real punishment is that which a sinner endures in his/her heart."}, {"id": "p8", "book": "Excellence of Patience & Gratefulness", "page": 8, "title": "Patience", "text": "Patience is the foundation to which the believer always returns. It is the cushion of his faith on which he rests."}, {"id": "p8b", "book": "Excellence of Patience & Gratefulness", "page": 8, "title": "The winners", "text": "Fortunate are those who attain the best way for their life through their steadfastness, advance to the highest ranks and enter the garden of bliss on the wings of their patience and gratitude."}, {"id": "p21", "book": "Excellence of Patience & Gratefulness", "page": 21, "title": "Complaining to Allah", "text": "To complain to Allah, which is not inconsistent with patience — as Prophet Ya‘qoob (peace be upon him) said (what means): “I complain my distress and sorrow to Allah.” (12/86)"}, {"id": "p22", "book": "Excellence of Patience & Gratefulness", "page": 22, "title": "Reins", "text": "The soul is the steed of a person on which he rides to Paradise or Hell. Steadfastness is like the noseband and reins for it; without them, it would wander in any direction."}, {"id": "p38", "book": "Excellence of Patience & Gratefulness", "page": 38, "title": "Three kinds of patience", "text": "Patience in carrying out religious commandments and good deeds. Patience while restraining from committing violations and prohibited deeds. Patience in remaining firm and steadfast to the divine decrees and fate, by not showing any annoyance."}, {"id": "p73", "book": "Excellence of Patience & Gratefulness", "page": 73, "title": "You can do it", "text": "Exercising patience is hard and unpleasant for humanity, yet it can still be achieved. Patience has two elements: knowledge and practice."}, {"id": "p105", "book": "Excellence of Patience & Gratefulness", "page": 105, "title": "Hadith (Bukhari & Muslim)", "text": "“Real patience is at the first shock.”"}];
-let saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem('saved')||'[]'))}catch(e){}
-const order=[...CARDS].map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-const feed=document.getElementById('feed');
-function el(t,x,cls){const e=document.createElement(t);if(x)e.textContent=x;if(cls)e.className=cls;return e}
-function show(only){
- feed.textContent='';
- const list=order.filter(c=>!only||saved.has(c.id));
- for(const c of list){
-  const s=el('section'),b=el('div',0,'body');
-  b.append(el('h2',c.title));if(c.text)b.append(el('p',c.text));
-  if(c.video){const q=new URLSearchParams({start:c.start||0,playsinline:1,rel:0});if(c.end)q.set('end',c.end);const f=el('iframe');f.src='https://www.youtube.com/embed/'+c.video+'?'+q;f.title=c.title;f.loading='lazy';f.allow='encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';b.append(f)}
-  if(c.book)b.append(el('small','From Ibn al-Qayyim, '+c.book+', p. '+c.page));
-  const btn=el('button');const paint=()=>{const on=saved.has(c.id);btn.textContent=on?'♥ Saved':'♡ Save';btn.className=on?'on':''};
-  btn.onclick=()=>{saved.has(c.id)?saved.delete(c.id):saved.add(c.id);try{localStorage.setItem('saved',JSON.stringify([...saved]))}catch(e){}paint()};
-  paint();b.append(btn);s.append(b);feed.append(s)
- }
- if(!list.length){const s=el('section'),b=el('div',0,'body');b.append(el('p','Nothing saved yet. Tap ♡ on a card.'));s.append(b);feed.append(s)}
- feed.querySelectorAll('iframe').forEach(f=>{const src=f.src;let seen=false;new IntersectionObserver(([x])=>{if(x.isIntersecting)seen=true;else if(seen){seen=false;f.src=src}},{root:feed}).observe(f)});
- feed.scrollTop=0;
- document.getElementById('all').className=only?'':'on';document.getElementById('saved').className=only?'on':'';
-}
-document.getElementById('all').onclick=()=>show(false);document.getElementById('saved').onclick=()=>show(true);
-show(false);
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>athari ilm</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="athari ilm">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" as="image" href="bg.jpg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="back" class="ib" aria-label="Back" hidden><svg><use href="#i-back"/></svg></button>
+    <span id="mark">athari ilm</span>
+  </header>
+  <div id="views">
+    <div class="feed" id="home"></div>
+    <div class="feed" id="clips" hidden></div>
+    <div class="feed" id="list" hidden></div>
+    <div class="page" id="page" hidden></div>
+  </div>
+  <nav id="nav">
+    <a href="#/" data-v="home" aria-label="Home"><svg><use href="#i-home"/></svg></a>
+    <a href="#/clips" data-v="clips" aria-label="Clips"><svg><use href="#i-clip"/></svg></a>
+    <a href="#/books" data-v="books" aria-label="Books"><svg><use href="#i-book"/></svg></a>
+    <a href="#/saved" data-v="saved" aria-label="Saved"><svg><use href="#i-save"/></svg></a>
+    <a href="#/liked" data-v="liked" aria-label="Liked"><svg><use href="#i-heart"/></svg></a>
+  </nav>
+</div>
+<div id="step">
+  <button class="ib" id="up" aria-label="Previous"><svg><use href="#i-up"/></svg></button>
+  <button class="ib" id="down" aria-label="Next"><svg><use href="#i-down"/></svg></button>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.800V19a1.500 1.500 0 0 1-1.500 1.500H15V15a3 3 0 0 0-6 0v5.500H5.500A1.500 1.500 0 0 1 4 19z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="17" rx="4"/><path d="M10 8.800v6.400l5.200-3.200z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M6 4.500h12V20l-6-4.300L6 20z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15 12 20 12 20z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M13.500 5 20.500 11.500l-7 6.500v-4c-4.500 0-7.500 1.200-10 4.500.6-5.200 3.700-9 10-9.500z"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.500 5 7.500 12l7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5.500 14.500 6.500-6.500 6.500 6.500"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.500 9.500 6.500 6.500 6.500-6.500"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></symbol>
+  <symbol id="i-mut" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+</svg>
+<script src="app.js"></script>
+</body>
+</html>
