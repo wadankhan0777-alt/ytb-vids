@@ -54,7 +54,7 @@ const Account = (() => {
     /* the Google button only shows when this address is on the project's list, otherwise it could not work */
     async google() {
       if (gin) return gin; const j = await api(`${C.auth || 'https://identitytoolkit.googleapis.com'}/v1/projects?key=${C.key}`, null, 'GET').catch(() => ({})); if (!C.emu && !(j.authorizedDomains || []).includes(location.hostname)) return null;
-      if (!window.GoogleIn) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'google.js?v=7'; x.onload = ok; x.onerror = no; document.head.append(x); });
+      if (!window.GoogleIn) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'google.js?v=8'; x.onload = ok; x.onerror = no; document.head.append(x); });
       const f = GoogleIn(C); return gin = async () => { try { await signed(await f()); } catch (e) { if (/closed-by-user|cancelled/.test(e.code)) return; throw Error(/blocked/.test(e.code) ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'Google sign-in did not work. Try again.'); } };
     }, async forgot(email) { await auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }).catch(e => { if (e.m !== 'EMAIL_NOT_FOUND') throw e; }); },
     leave() { put({}); own = false; }, async remove() { for (const s of me.ok ? await mine() : []) await clear(s); await auth('delete', { idToken: await fresh() }); this.leave(); }
@@ -124,6 +124,7 @@ function accountPages(which) {
     const b = el('div', ''); box.append(h('Inbox'), b); b.append(txt('p', 'ds', '…'));
     A.list('submissions').then(L => {
       L = L.filter(s => s.state !== 'sending' || Date.now() - new Date(s.at) > 864e5).sort((x, y) => (y.state === 'ready') - (x.state === 'ready') || (x.at < y.at ? 1 : -1)); b.replaceChildren(); if (!L.length) return b.append(txt('p', 'ds', 'Nothing here right now.'));
+      if (L.some(s => ['edit', 'publish'].includes(s.state))) { const l = link('go line', 'Start the editor now', `https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/actions/workflows/editor.yml`); l.target = '_blank'; l.rel = 'noopener'; b.append(l, txt('p', 'ds', 'Opens GitHub. Press "Run workflow", then the green "Run workflow" button.')); }
       L.forEach(s => {
         const c = row(s, true), a = el('div', 'ac'), to = (st, o = {}) => async () => { await A.change(s.id, { state: st, ...o }); draw(); }, bar = b => p => b.textContent = Math.round(p * 100) + '%';
         if (s.kind === 'link' && /^https:\/\//.test(s.url)) { const l = link('tx', 'Open the link', s.url); l.target = '_blank'; l.rel = 'noopener noreferrer'; a.append(l); }

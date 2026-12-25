@@ -676,13 +676,13 @@ addEventListener('keydown', e => {
 /* ---------- begin ---------- */
 (async () => {
   const t0 = performance.now(); flags();
-  const d = await (await fetch('cards.json?v=7')).json();
+  const d = await (await fetch('cards.json?v=8')).json();
   FONTS = d.fonts || FONTS; flags(); BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
   $('#side').append(...Object.keys(PEOPLE).map(k => ring(k)));
   const x = await fetch('sent/cards.json').then(r => r.json()).catch(() => null);   // clips that people sent in and the owner chose
   if (x && x.cards) { Object.entries(x.people || {}).forEach(([k, p]) => PEOPLE[k] ||= p); x.cards.forEach(c => { if (PEOPLE[c.k] && !BY[c.id]) CARDS.push(BY[c.id] = c); }); }
   await Account.start(() => { if (location.hash.startsWith('#/me')) route(true); });
-  Promise.all(['subs.json?v=7', 'subs-no.json?v=7'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = { ...s, ...(x && x.subs) }; NORSK = { ...n, ...(x && x.no) }; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
+  Promise.all(['subs.json?v=8', 'subs-no.json?v=8'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = { ...s, ...(x && x.subs) }; NORSK = { ...n, ...(x && x.no) }; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
   const lib = typeof Library === 'undefined' ? null : Library.load().then(() => Library.ok = true).catch(() => {});
   await Promise.race([Promise.all([lib, ...['30px Pen', '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))]), new Promise(r => setTimeout(r, 2500))]);
   route(true);
