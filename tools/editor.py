@@ -104,22 +104,6 @@ def lines(ws):
     o = [[l[0][0], l[-1][1], ' '.join(x[2] for x in l), [x[0] for x in l], 0] for l in L]
     for p, q in zip(o, o[1:]): p[1] = q[0] if q[0] - p[1] < .7 else p[1] + .25
     return o
-class Norsk:
-    def __init__(s, d):
-        import ctranslate2, tokenizers; s.m = ctranslate2.Translator(d, compute_type='int8'); s.k = tokenizers.Tokenizer.from_file(d + '/tokenizer.json')
-    def __call__(s, L):
-        """whole sentences are translated, then shared out over the lines by length"""
-        G, c = [], []
-        for i, l in enumerate(L):
-            c.append(i)
-            if re.search(r'[.?!]["”’]?$', l[2]) or i == len(L) - 1: G.append(c); c = []
-        src = [['eng_Latn'] + s.k.encode(' '.join(L[i][2] for i in g), add_special_tokens=False).tokens + ['</s>'] for g in G]
-        R = s.m.translate_batch(src, target_prefix=[['nob_Latn']] * len(src), beam_size=4, max_decoding_length=300, repetition_penalty=1.1); o = [''] * len(L)
-        for g, r in zip(G, R):
-            t = s.k.decode([s.k.token_to_id(x) for x in r.hypotheses[0][1:]]).split(); n = [len(L[i][2]) for i in g]; tot, a, p = sum(n), 0, 0
-            for q, i in enumerate(g): a += n[q]; e = len(t) if q == len(g) - 1 else round(len(t) * a / tot); o[i] = ' '.join(t[p:e]); p = e
-        return o
-
 # ---------- cutting ----------
 SAFE = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,webm,mp3,wav,ogg,flac,aac,avi,asf,mpegts,3gp']
 LOOK = None
@@ -158,11 +142,13 @@ def make():
     sh('ffmpeg', '-v', 'error', '-y', *SAFE, '-i', raw, *(['-map', '0:V:0', '-vf', "scale='trunc(iw*min(1,720/ih)*sar/2)*2':'trunc(min(720,ih)/2)*2',setsar=1,fps=25,format=yuv420p", '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', 17] if V else []), '-map', '0:a:0', '-c:a', 'pcm_s16le', '-ar', 44100, '-ac', 1, work)
     from faster_whisper import WhisperModel
     t0 = datetime.datetime.now(); m = WhisperModel(os.environ.get('WHISPER', D + '/models/whisper'), device='cpu', compute_type='int8'); import wave, numpy as np; pcm = np.frombuffer(wave.open(wav).readframes(-1), 'int16').astype('float32') / 32768; seg, info = m.transcribe(pcm, vad_filter=True, word_timestamps=True, condition_on_previous_text=False, beam_size=3 if dur < 2400 else 1, initial_prompt='An Islamic lecture. Allah, the Prophet Muhammad, peace be upon him, the Quran, tawbah, sabr, iman, salah, dua, Jannah.')
-    w = [[round(x.start, 2), round(x.end, 2), x.word.strip(), x.probability] for s in seg for x in (s.words or []) if x.word.strip()]; assert len(w) > 40, 'I could not hear enough words in this file.'
-    save(D + '/words.json', w); print('heard', len(w), 'words of', info.language, 'in', (datetime.datetime.now() - t0).seconds, 's', flush=True); nd = os.environ.get('NLLB', D + '/models/nllb'); no = None
-    if info.language == 'en' and os.path.exists(nd + '/model.bin'):
-        try: no = Norsk(nd)
-        except Exception as e: print('no Norwegian:', type(e).__name__)
+    w = []
+    for x in (x for s in seg for x in (s.words or []) if x.word.strip()):
+        if w and x.word[0] != ' ' and not re.search('[\u0600-\u06ff]', x.word) or w and re.match(r" ?['’-]\w", x.word): w[-1][1] = round(x.end, 2); w[-1][2] += x.word.strip()      # Qur + 'an
+        else: w.append([round(x.start, 2), round(x.end, 2), x.word.strip(), x.probability])
+    assert len(w) > 40, 'I could not hear enough words in this file.'
+    save(D + '/words.json', w); print('heard', len(w), 'words of', info.language, 'in', (datetime.datetime.now() - t0).seconds, 's', flush=True);
+    foreign = lambda t: info.language != 'ar' and re.search('[\u0600-\u06ff]', t)        # recited Arabic is often misheard: no subtitle is better than a wrong one
     fonts = D + '/fonts'; os.makedirs(fonts, exist_ok=True)
     from fontTools.ttLib import TTFont
     for f in glob.glob(HERE + '/fonts/figtree-latin*-normal.woff2'):
@@ -172,7 +158,7 @@ def make():
     picks = best(w, dur); assert picks, 'I could not find a part that makes sense by itself.'
     for n, (ws, score) in enumerate(picks):
         after = min([x[0] for x in w if x[0] > ws[-1][1]] or [dur]); a = max(0, ws[0][0] - .12); b = min(ws[-1][1] + .45, after, dur); d = round(b - a, 2)
-        L = lines([[round(x[0] - a, 2), round(x[1] - a, 2), x[2]] for x in ws]); N = no(L) if no else []
+        ws = [x for x in ws if not foreign(x[2])]; L = lines([[round(x[0] - a, 2), round(x[1] - a, 2), x[2]] for x in ws]); N = []
         ass(L, N, d, job['title'], f'{D}/{n}.ass'); Image.open(bg[n % len(bg)]).convert('RGB').resize((W, H), Image.LANCZOS).save(D + '/bg.png'); I = ['-loop', 1, '-framerate', 25, '-t', d, '-i', D + '/bg.png']
         fade = f'fade=t=in:d=0.35,fade=t=out:st={d - .4:.2f}:d=0.4'
         if not V: fc = f'[1:v]format=yuv420p,{fade}[v];'

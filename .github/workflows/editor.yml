@@ -33,8 +33,6 @@ jobs:
           /tmp/venv/bin/python - <<'P'
           from huggingface_hub import snapshot_download as get
           get('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/job/models/whisper')
-          try: get('JustFrederik/nllb-200-distilled-600M-ct2-int8', local_dir='/tmp/job/models/nllb', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'shared_vocabulary.txt'])
-          except Exception as e: print('no Norwegian this time')
           P
           mkdir /tmp/site && cp -r tools bg fonts /tmp/site/ && sudo useradd -m editor && sudo chown -R editor /tmp/job && chmod -R a+rX /tmp/site /tmp/venv
       # the file came from a stranger: it is opened by a user without rights, without the network and without the key
