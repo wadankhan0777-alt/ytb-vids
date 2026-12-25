@@ -14,6 +14,7 @@ const store = {
 let liked = store.get('liked', []), saved = store.get('saved', []), seen = store.get('seen', []), follows = store.get('follows', []);
 let notes = store.get('notes', {}), days = store.get('days', {}), told = store.get('told', {});
 const prefs = { sub: 'both', auto: false, rate: 1, fx: true, font: 0, panel: true, hint: 0, peek: 0, hum: false, ...store.get('prefs', {}) };
+if (prefs.look !== 6) { prefs.look = 6; prefs.fx = false; }   // the photos stand still unless you turn the moving effects on
 if (prefs.cc === false) prefs.sub = ''; delete prefs.cc;
 const keep = () => store.set('prefs', prefs);
 const RATES = [1, 1.25, 1.5, 2], TONGUES = ['both', 'en', 'no', ''];
@@ -78,7 +79,7 @@ function source(c) {
 /* ---------- a post ---------- */
 function build(s) {
   if (s.f) return; const c = s.c;
-  s.className = 'card ' + (c.b ? 'quote' : 'clip') + (c.g ? ' g-' + c.g : '') + (c.m ? ' ' + c.m : '') + (s.st ? ' st' : '') + (s === active ? ' on' : '');
+  s.className = 'card ' + (c.b ? 'quote' : 'clip') + (c.g ? ' g-' + c.g : '') + (c.m ? ' ' + c.m : '') + (c.sent ? ' sent' : '') + (s.st ? ' st' : '') + (s === active ? ' on' : '');
   s.f = el('div', 'frame'); s.append(s.f); s.i = s.i || 0; s.k = -2;
   c.b ? quote(s, c) : clip(s, c);
   const cap = s.cap = el('div', 'cap');
@@ -93,16 +94,17 @@ function build(s) {
   s.append(r); gestures(s); fit(s);
   if (c.b) { const f = fontOf(c), spec = `${f.wt || 400} 30px ${f.id}`; if (!document.fonts.check(spec, 'aāḥ')) document.fonts.load(spec, 'aāḥ').then(() => s.f && fit(s)); }
 }
-function drop(s) { if (!s.f || s === active) return; s.replaceChildren(); s.f = s.r = s.cap = s.bg = s.sl = s.sls = s.seg = s.cc = null; }
+function drop(s) { if (!s.f || s === active) return; s.replaceChildren(); s.f = s.cv = s.r = s.cap = s.bg = s.sl = s.sls = s.seg = s.cc = null; }
 
 function quote(s, c) {
   dress(s.f, c); s.classList.add('rv' + (c.id.charCodeAt(c.id.length - 1) + c.t.length) % 4);
-  const M = marked(c), far = el('div', 'far'), n = M.length; s.bg = el('div', 'bg'); far.append(s.bg);
+  const M = marked(c), far = el('div', 'far'), K = c.c ? 1 : 0, n = M.length + K; s.bg = el('div', 'bg'); far.append(s.bg);
   s.sl = el('div', 'slides'); s.sls = []; s.qs = []; s.seg = el('div', 'seg' + (n < 2 ? ' one' : '')); s.num = el('div', 'num');
+  if (K) { const x = el('div', 'sl cov'), g = el('i'); s.cv = coverOf(c); x.append(s.cv); s.sl.append(x); s.sls.push(x); g.style.setProperty('--d', '2.8s'); s.seg.append(g); }
   M.forEach((m, i) => {
     const x = el('div', 'sl'), q = el('div', 'q'), b = el('div', 'qi'), p = el('p', 'p'); let k = 0;
     if (!i && c.w) { const w = el('p', 'w'); k = words(w, c.w); b.append(w); }
-    k += words(p, m.t, m.open, m.close); b.append(p); if (i === n - 1) b.append(source(c));
+    k += words(p, m.t, m.open, m.close); b.append(p); if (i === M.length - 1) b.append(source(c));
     b.style.setProperty('--n', k); b.style.setProperty('--st', Math.min(42, 1500 / k) + 'ms');
     q.append(b); x.append(q); s.sl.append(x); s.sls.push(x); s.qs.push(q);
     const g = el('i'); g.style.setProperty('--d', readTime((i ? '' : c.w || '') + ' ' + m.t) + 's'); s.seg.append(g);
@@ -115,8 +117,13 @@ function quote(s, c) {
   s.seg.addEventListener('animationend', () => { if (s !== active || s.classList.contains('hold')) return; if (s.i < n - 1) slide(s, 1); else if (tale) nextTale(1); else if (prefs.auto) step(1); });
   setSlide(s, s.i, true);
 }
+/* the first picture of a slideshow: a line from the quote itself, then who wrote it */
+function coverOf(c) {
+  const b = el('div', 'tc'), h = el('h2'); c.c.split(' ').forEach((w, i) => { if (i) h.append(' '); const x = txt('span', 'wd', w); x.style.setProperty('--i', i); h.append(x); });
+  b.append(h, el('div', 'orn', '<svg viewBox="0 0 240 14" aria-hidden="true"><circle cx="5" cy="5" r="3.500"/><path d="M12 5H222q9 0 9 8"/></svg>'), txt('p', '', PEOPLE[acc(c)].n), txt('small', '', BOOKS[c.b].t)); return b;
+}
 function setSlide(s, i, quiet) {
-  s.i = i; s.sls.forEach((x, k) => x.classList.toggle('now', k === i)); if (s === active) s.sls[i].classList.add('said');
+  s.i = i; s.f.classList.toggle('dk', !!s.c.c && i > 0); s.sls.forEach((x, k) => x.classList.toggle('now', k === i)); if (s === active) s.sls[i].classList.add('said');
   [...s.seg.children].forEach((x, k) => x.className = k < i ? 'd' : k === i ? 'now' : '');
   s.dataset.end = i === 0 ? 'a' : i === s.sls.length - 1 ? 'z' : ''; s.num.textContent = `${i + 1}/${s.sls.length}`;
   if (!quiet) { s.num.classList.remove('go'); void s.num.offsetWidth; s.num.classList.add('go'); }
@@ -163,7 +170,7 @@ function gestures(s) {
 }
 /* learn it by heart: the words are covered, a tap uncovers the next few, at the end they are covered again */
 function mem(s) {
-  if (s.mem) return unmem(s); s.mem = true; s.classList.add('mem', 'hold'); s.classList.remove('clear'); const x = button('ib mx', 'x', 'Done', () => unmem(s)); s.mx = x; s.f.append(x); $$('.wd', s.f).forEach(w => w.classList.remove('up')); flash(s, 'mem');
+  if (s.mem) return unmem(s); if (s.c.c && !s.i) slide(s, 1); s.mem = true; s.classList.add('mem', 'hold'); s.classList.remove('clear'); const x = button('ib mx', 'x', 'Done', () => unmem(s)); s.mx = x; s.f.append(x); $$('.wd', s.f).forEach(w => w.classList.remove('up')); flash(s, 'mem');
 }
 function unmem(s) { if (!s.mem) return; s.mem = false; s.classList.remove('mem', 'hold'); if (s.mx) s.mx.remove(); }
 function uncover(s) {
@@ -194,6 +201,7 @@ function fit(s) {
   const f = s.f; if (!s.c.b || !f || !f.clientHeight) return;
   const H = f.clientHeight, W = f.clientWidth, out = DESK.matches, cap = s.cap.offsetHeight, max = Math.min(42, Math.round(W * .1));
   const box = (l, r, t, b) => ['l', 'r', 't', 'b'].forEach((k, i) => f.style.setProperty('--q' + k, [l, r, t, b][i] + 'px'));
+  if (s.cv) { const h = s.cv.firstChild, w = s.cv.parentNode; let z = Math.min(66, W * .142, H * .085); const ws = [...h.children]; do h.style.fontSize = z + 'px'; while ((ws.some(x => x.offsetWidth > h.clientWidth) || s.cv.offsetHeight > H * .47) && (z -= 2) > 20); }
   const size = z => { f.style.setProperty('--fs', z + 'px'); return s.qs.every(q => q.firstChild.offsetHeight <= q.clientHeight && longest(q).every(w => w.offsetWidth <= q.clientWidth + 1)); };
   const best = top => { let a = 11, b = top, ok = 11; while (a <= b) { const z = a + b >> 1; if (size(z)) { ok = z; a = z + 1; } else b = z - 1; } size(ok); return ok; };
   if (s.st) { box(30, 30, 96, 104); return best(max); }
@@ -439,10 +447,10 @@ const written = c => c.b ? [c.w, marked(c).map(m => m.open + m.t + m.close).join
 const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = el('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } };
 const done = b => { const h = b.innerHTML; b.innerHTML = ico('ok'); b.classList.add('ok'); buzz(8); setTimeout(() => { b.innerHTML = h; b.classList.remove('ok'); }, 1300); };
 async function asPicture(c, b) {
-  const M = marked(c), i = active && active.c === c && active.i || 0, last = i === M.length - 1; b.classList.add('wait');
+  const M = marked(c), K = c.c ? 1 : 0, i = (active && active.c === c && active.i || 0) - K, last = i === M.length - 1; b.classList.add('wait');
   try {
-    const blob = await picture({ photo: c.g, font: fontOf(c).id, look: fontOf(c), who: i ? '' : c.w, text: M[i].t, open: M[i].open, close: M[i].close, title: last ? BOOKS[c.b].t : '', line: spot(c), extra: extra(c) });
-    const file = new File([blob], `athari-ilm-${c.id}${M.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' });
+    const blob = i < 0 ? await picture({ photo: c.g, cover: c.c, title: PEOPLE[acc(c)].n, line: BOOKS[c.b].t }) : await picture({ deep: K, photo: c.g, font: fontOf(c).id, look: fontOf(c), who: i ? '' : c.w, text: M[i].t, open: M[i].open, close: M[i].close, title: last ? BOOKS[c.b].t : '', line: spot(c), extra: extra(c) });
+    const file = new File([blob], `athari-ilm-${c.id}${M.length + K > 1 ? '-' + (i + 1 + K) : ''}.png`, { type: 'image/png' });
     const keepIt = () => fetchAs(URL.createObjectURL(blob), file.name);
     if (TOUCH.matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') keepIt(); }); else keepIt();
     b.classList.remove('wait'); done(b);
@@ -467,8 +475,10 @@ async function take(b, url, name, type) {
 }
 function getClip(c) {
   const g = el('div', 'og big3'), f = `athari-ilm-${c.id}`, one = (html, label, url, name) => { const b = button('op', '', label, () => take(b, url, name, 'video/mp4')); b.innerHTML = html; g.append(b); };
+  if (c.sent) one(`<b class="lg">EN</b>${ico('cc')}`, 'Download with subtitles', c.v.replace('.mp4', '-en.mp4'), f + '-en.mp4'); else {
   one(`<b class="lg">EN</b>${ico('cc')}`, 'Download with English subtitles', `${FILES}${c.id}-en.mp4`, f + '-en.mp4');
   one(`<b class="lg">NO</b>${ico('cc')}`, 'Download with Norwegian subtitles', `${FILES}${c.id}-no.mp4`, f + '-no.mp4');
+  }
   if (!c.m) one(ico('film'), 'Download without subtitles', c.v, f + '.mp4'); const d = el('div', 'ops'); d.append(g); openSheet(d);
 }
 const TOGGLES = {
@@ -499,8 +509,8 @@ $('#auto').onclick = () => { turn('auto'); }; $('#hum').onclick = () => { turn('
 
 /* ---------- pages ---------- */
 function tile(c, list, big, at) {
-  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv')); a.href = '#/c/' + c.id; a.dataset.id = c.id; if (c.b) dress(a, c); a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a, at != null ? Math.max(.05, SUBS[c.id][at][0] - .3) : 0); };
-  if (c.b) { a.append(txt('p', '', c.t.replace(/\n/g, ' '))); if (c.x) a.insertAdjacentHTML('beforeend', `<em>${ico('stack')}</em>`); if (big) { a.style.setProperty('--l', Math.max(4, Math.min(9, Math.round(c.t.length / 17)))); const w = el('span', 'by'); w.append(face(acc(c), 'i'), txt('b', '', PEOPLE[acc(c)].n)); a.append(w); } }
+  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv' + (c.m || c.sent ? ' m' : ''))); a.href = '#/c/' + c.id; a.dataset.id = c.id; if (c.b) dress(a, c); a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a, at != null ? Math.max(.05, SUBS[c.id][at][0] - .3) : 0); };
+  if (c.b) { if (c.c) a.classList.add('ti'); a.append(txt('p', '', c.c || c.t.replace(/\n/g, ' '))); if (c.x) a.insertAdjacentHTML('beforeend', `<em>${ico('stack')}</em>`); if (big) { a.style.setProperty('--l', c.c ? 6 : Math.max(4, Math.min(9, Math.round(c.t.length / 17)))); const w = el('span', 'by'); w.append(face(acc(c), 'i'), txt('b', '', PEOPLE[acc(c)].n)); a.append(w); } }
   else {
     const i = el('img'); i.src = c.i; i.alt = ''; i.loading = 'lazy'; a.append(i); a.insertAdjacentHTML('beforeend', `<em>${ico('play')}${at != null ? clock(SUBS[c.id][at][0]) : c.d ? clock(c.d) : ''}</em>`); if (at != null) { a.classList.add('hit'); a.append(txt('span', 'tn', SUBS[c.id].slice(at, at + 3).filter(x => x[4] !== 1).map(x => x[2]).join(' '))); } else if (big) a.append(txt('span', 'tn', c.n));
     if (c.v && !TOUCH.matches) { let v; a.onpointerenter = () => { v = el('video'); v.src = c.v; v.muted = v.loop = v.playsInline = true; a.append(v); v.play().catch(() => {}); v.onplaying = () => v.classList.add('on'); }; a.onpointerleave = () => { if (v) { v.pause(); v.removeAttribute('src'); v.remove(); v = null; } }; }
@@ -576,6 +586,7 @@ function mePage(tab) {
   Object.entries(T).forEach(([k, [i, l]]) => { const a = el('a', k === tab ? 'on' : '', ico(i) + `<b>${l.length}</b>`); a.href = '#/me/' + k; a.setAttribute('aria-label', k); t.append(a); });
   let body = grid(T[tab][1], T[tab][0]);
   if (tab === 'notes' && N.length) { body = el('div', 'nlist'); N.forEach(c => { const r = el('div', 'nr'), x = el('div'); (notes[c.id] || []).forEach(n => x.append(txt('p', '', n.t))); x.append(txt('span', '', title(c) + (c.b ? ' · ' + spot(c) : ''))); r.append(tile(c, N), x); body.append(r); }); }
+  if (Account.on) { const a = el('a', 'sendin', ico('plus')); a.href = '#/send'; a.append(txt('b', '', Account.owner ? 'Inbox' : 'Send in a video or a book')); h.append(a); }
   return G.length ? [h, sh, t, body] : [h, t, body];
 }
 function tilt(w) { if (TOUCH.matches || CALM) return; w.onpointermove = e => { const b = w.getBoundingClientRect(); w.style.setProperty('--rx', ((e.clientX - b.left) / b.width - .5) * 26 + 'deg'); w.style.setProperty('--ry', ((e.clientY - b.top) / b.height - .5) * -20 + 'deg'); }; w.onpointerleave = () => { w.style.removeProperty('--rx'); w.style.removeProperty('--ry'); }; }
@@ -616,9 +627,9 @@ function route(again) {
   if (shown != null) { if (view && view.id === 'page') pos[shown] = view.scrollTop; if (!backing) trail.push(shown); }
   const wasBack = backing; backing = false; shown = h; closeSheet(); if (tale) closeTale();
   const [, a = '', b, c] = h.split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-  const tab = { '': 'home', c: 'home', tag: 'discover', book: 'books', u: 'discover', saved: 'me', liked: 'me' }[a] ?? a;
+  const tab = { '': 'home', c: 'home', tag: 'discover', book: 'books', u: 'discover', saved: 'me', liked: 'me', send: 'me' }[a] ?? a;
   if (tab !== 'v') $$('#nav a, #tabs a').forEach(x => x.classList.toggle('on', x.dataset.v === tab));
-  $('#back').hidden = !['book', 'u', 'tag', 'v'].includes(a) && !((a === 'saved' || a === 'liked') && b);
+  $('#back').hidden = !['book', 'u', 'tag', 'v', 'send'].includes(a) && !((a === 'saved' || a === 'liked') && b);
   root.classList.toggle('deep', !$('#back').hidden);
   const page = (...n) => { show($('#page')); const p = $('#page'); p.className = 'page p-' + (a || 'x'); p.replaceChildren(...n); p.scrollTop = wasBack ? pos[h] || 0 : 0; p.classList.toggle('still', wasBack); ambient(null); syncPanel(); };
   const from = (list, id) => { const f = $('#list'); show(f); syncPanel(); start(f, list, null, Math.max(0, list.findIndex(x => x.id === id))); };
@@ -627,6 +638,7 @@ function route(again) {
   if (a === 'book' && BOOKS[b]) { const l = CARDS.filter(x => x.b === b); return c ? from(l, c) : page(...bookPage(b)); }
   if (a === 'u' && PEOPLE[b]) return page(...userPage(b));
   if (a === 'saved' || a === 'liked') { const l = pick(a === 'saved' ? saved : liked); return b && l.length ? from(l, b) : page(...mePage(a)); }
+  if (a === 'send' && Account.on) return page(sendPage());
   if (a === 'me') return page(...mePage(b));
   if (a === 'v' && ctx && ctx.list.some(x => x.id === b)) return from(ctx.list, b);
   if (a === 'following') {
@@ -664,10 +676,13 @@ addEventListener('keydown', e => {
 /* ---------- begin ---------- */
 (async () => {
   const t0 = performance.now(); flags();
-  const d = await (await fetch('cards.json?v=5')).json();
+  const d = await (await fetch('cards.json?v=6')).json();
   FONTS = d.fonts || FONTS; flags(); BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
   $('#side').append(...Object.keys(PEOPLE).map(k => ring(k)));
-  Promise.all(['subs.json?v=5', 'subs-no.json?v=5'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = s; NORSK = n; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
+  const x = await fetch('sent/cards.json').then(r => r.json()).catch(() => null);   // clips that people sent in and the owner chose
+  if (x && x.cards) { Object.entries(x.people || {}).forEach(([k, p]) => PEOPLE[k] ||= p); x.cards.forEach(c => { if (PEOPLE[c.k] && !BY[c.id]) CARDS.push(BY[c.id] = c); }); }
+  await Account.start();
+  Promise.all(['subs.json?v=6', 'subs-no.json?v=6'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = { ...s, ...(x && x.subs) }; NORSK = { ...n, ...(x && x.no) }; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
   const lib = typeof Library === 'undefined' ? null : Library.load().then(() => Library.ok = true).catch(() => {});
   await Promise.race([Promise.all([lib, ...['30px Pen', '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))]), new Promise(r => setTimeout(r, 2500))]);
   route(true);

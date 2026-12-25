@@ -2,28 +2,8 @@
    One WebGL canvas goes from post to post. It draws the photo again with exactly the crop of the CSS background
    below it and lets it move: water, clouds, branches, fog, lamps, rain ... Which part moves comes from a small mask
    picture (bg/<key>-m.webp: red = water, green = sky, blue = plants). How to set up a photo is written in TUNING.md. */
-const PHOTO = {
-  tide: {
-    w: 920, h: 1376, x: .5, y: 1, ac: '#a9cbe6', where: { horizon: .706, light: [.49, .86, .3] },
-    fx: { water: {}, clouds: {}, glow: { a: .6, col: '#9cc3e0' } }
-  },
-  dusk: {
-    w: 1080, h: 1620, x: .5, y: .5, ac: '#ffb49a', where: { horizon: .64, light: [.5, .62, .55] },
-    fx: { sway: {}, dust: { col: '#ffc9a6' }, glow: { a: .7, col: '#ff7a52' } }
-  },
-  shore: {
-    w: 1080, h: 1836, x: .55, y: .6, ac: '#d5dfe9', where: { horizon: .672 },
-    fx: { water: {}, clouds: {}, sway: {}, rain: {} }
-  },
-  mist: {
-    w: 1080, h: 1620, x: .93, y: .6, ac: '#ecd29c', where: { horizon: .87, light: [.868, .305, .3] },
-    fx: { fog: { y: [.35, .95], col: '#6d7a7e' }, sway: {}, flicker: {}, glow: { col: '#ffe2a0' } }
-  },
-  lamp: {
-    w: 1080, h: 1836, x: .4, y: .75, ac: '#f3a963', where: { horizon: .5, light: [1.02, .66, .7] },
-    fx: { flicker: {}, glow: { a: .7, col: '#ff9a45' }, dust: { col: '#ffcf8a', y: [.3, 1] }, leaves: { y: .9 } }
-  }
-};
+/* the photos: names, where the subject sits and which quiet sound belongs to it (photos.js) */
+const PHOTO = {};
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const FX = (() => {
@@ -282,11 +262,19 @@ function sparks(box, x, y, col) {
 }
 
 /* one slide as a 1080 x 1920 picture */
-async function picture({ photo, font, who, text, open, close, title, line, extra }) {
+async function picture({ photo, font, who, text, open, close, title, line, extra, cover, deep }) {
   const W = 1080, H = 1920, c = document.createElement('canvas'), g = c.getContext('2d'), p = PHOTO[photo]; c.width = W; c.height = H;
   const im = new Image(); im.src = `bg/${photo}.webp`; await im.decode();
   const s = Math.max(W / p.w, H / p.h); g.drawImage(im, -(p.w * s - W) * p.x, -(p.h * s - H) * p.y, p.w * s, p.h * s);
-  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, '#07090dA0'); sh.addColorStop(.25, '#07090d40'); sh.addColorStop(.62, '#07090d30'); sh.addColorStop(1, '#07090dE6'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, '#07090dA0'); sh.addColorStop(.25, '#07090d40'); sh.addColorStop(.62, '#07090d30'); sh.addColorStop(1, '#07090dE6'); g.fillStyle = sh; g.fillRect(0, 0, W, H); if (deep) { g.fillStyle = '#04070c85'; g.fillRect(0, 0, W, H); }
+  if (cover) {
+    await Promise.all(['90px Strong', '600 40px Ui', '50px Pen'].map(f => document.fonts.load(f, 'aāḥ'))); const T = cover.toUpperCase().split(' '); let z = 172, L;
+    for (;; z -= 4) { g.font = `${z}px Strong, Naskh, sans-serif`; L = ['']; for (const w of T) { const k = L.length - 1, n = L[k] ? L[k] + ' ' + w : w; if (L[k] && g.measureText(n).width > W - 150) L.push(w); else L[k] = n; } if (z < 60 || (L.length * z < H * .42 && L.every(l => g.measureText(l).width <= W - 150))) break; }
+    let y = H * .40 - L.length * z / 2 + z / 2; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000d'; g.shadowBlur = 30; g.fillStyle = '#eef4f7'; L.forEach(l => { g.fillText(l, W / 2, y); y += z; });
+    g.strokeStyle = g.fillStyle = p.ac; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2 - 200, y); g.lineTo(W / 2 + 190, y); g.quadraticCurveTo(W / 2 + 212, y, W / 2 + 212, y + 20); g.stroke(); g.beginPath(); g.arc(W / 2 - 216, y, 9, 0, 7); g.fill(); y += 74;
+    for (const [t, w, z0] of [[title, 600, 42], [line, 400, 34]]) { let k = z0; do { g.font = `${w} ${k}px Ui, Naskh, sans-serif`; } while (g.measureText(t).width > W - 120 && --k > 18); g.fillText(t, W / 2, y); y += 56; g.fillStyle = '#cfd8e0'; }
+    g.font = '50px Pen, serif'; g.fillStyle = '#ffffffb8'; g.fillText('athari ilm', W / 2, H - 96); return new Promise(r => c.toBlob(r, 'image/png'));
+  }
   const fam = `${font}, Naskh, serif`, wide = W - 190; await Promise.all([`60px ${font}`, '60px Naskh', '600 30px Ui', '30px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ')));
   const wrap = (t, z) => { g.font = `${z}px ${fam}`; const out = []; for (const para of t.split('\n')) { let l = ''; for (const w of para.split(' ')) { const n = l ? l + ' ' + w : w; if (l && g.measureText(n).width > wide) { out.push(l); l = w; } else l = n; } out.push(l); } return out; };
   let z = 86, L; for (; z > 34; z -= 2) { L = wrap(text, z); if (L.length * z * 1.300 + (who ? z : 0) < H * .56) break; }

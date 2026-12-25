@@ -1,0 +1,1 @@
+format=gbrp,colorchannelmixer=rr=0.1410:rg=0.7491:rb=0.1175:gr=0.2887:gg=0.7700:gb=0.0978:br=0.2916:bg=0.9710:bb=0.0159,lutrgb=r='clip(val*0.9240-10.71\,0\,255)':g='clip(val*0.9240-10.71\,0\,255)':b='clip(val*0.9240-10.71\,0\,255)',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p

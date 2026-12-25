@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // WRITE YOUR OWN EMAIL between the quotes on the next line
+    function owner() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == 'YOUR-EMAIL-HERE'; }
+    function person() { return request.auth != null && request.auth.token.email_verified == true; }
+    function mine(id) { return person() && id.matches(request.auth.uid + '_[0-2]'); }
+    function text(v, n) { return v is string && v.size() <= n; }
+    match /gate/owner { allow get: if owner(); }
+    match /submissions/{id} {
+      function s() { return get(/databases/$(database)/documents/submissions/$(id)).data; }
+      function good(d) {
+        return d.keys().hasOnly(['uid', 'kind', 'title', 'by', 'who', 'url', 'name', 'size', 'parts', 'state']) && d.keys().size() == 10
+          && d.uid == request.auth.uid && d.state == 'sending' && d.kind in ['video', 'book', 'link']
+          && text(d.title, 120) && d.title.size() > 0 && text(d.by, 80) && text(d.who, 40) && text(d.name, 120)
+          && text(d.url, 300) && (d.kind == 'link' ? d.url.matches('https://.*') : d.url == '')
+          && d.size is int && d.size >= 0 && d.size <= 225000000 && d.parts is int && d.parts >= 0 && d.parts <= 250;
+      }
+      allow get: if owner() || mine(id);
+      allow list: if owner();
+      allow create: if mine(id) && good(request.resource.data);
+      allow update: if (owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'title', 'by', 'pick']))
+        || (mine(id) && resource.data.state == 'sending' && request.resource.data.state == 'new' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']));
+      allow delete: if owner() || mine(id);
+      match /parts/{n} {
+        allow read: if owner();
+        allow create, update: if mine(id) && s().state == 'sending' && n.matches('[0-9]{1,3}') && int(n) < s().parts
+          && request.resource.data.keys().hasOnly(['d']) && request.resource.data.d is bytes && request.resource.data.d.size() <= 900000;
+        allow delete: if owner() || mine(id);
+      }
+      match /drafts/{k} {
+        allow read: if owner() || mine(id);
+        allow delete: if owner() || mine(id);
+        match /parts/{n} { allow read: if owner(); allow delete: if owner() || mine(id); }
+      }
+    }
+  }
+}

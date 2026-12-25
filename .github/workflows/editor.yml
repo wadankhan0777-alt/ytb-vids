@@ -1,0 +1,61 @@
+# Looks in the app's inbox for videos the owner said yes to, cuts them into clips with subtitles, and puts chosen clips on the page.
+name: editor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,27,47 * * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: editor, cancel-in-progress: false }
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env: { JOB: /tmp/job, PYTHONDONTWRITEBYTECODE: '1' }
+    steps:
+      - id: key
+        env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
+        run: if [ -n "$FIREBASE_KEY" ]; then echo "there=yes" >> "$GITHUB_OUTPUT"; else echo "The secret FIREBASE_KEY is not there yet, so there is nothing to do."; fi
+      - if: steps.key.outputs.there == 'yes'
+        uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: "tools\nsent\nbg\nfonts\ncards.json", sparse-checkout-cone-mode: false }
+      - if: steps.key.outputs.there == 'yes'
+        id: next
+        env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q google-auth==2.40.3 requests==2.32.4
+          /tmp/venv/bin/python tools/editor.py fetch
+      - if: steps.next.outputs.what == 'edit'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          /tmp/venv/bin/pip install -q faster-whisper==1.2.1 fonttools==4.60.1 brotli==1.1.0 pillow==11.3.0
+          /tmp/venv/bin/python - <<'P'
+          from huggingface_hub import snapshot_download as get
+          get('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/job/models/whisper')
+          try: get('JustFrederik/nllb-200-distilled-600M-ct2-int8', local_dir='/tmp/job/models/nllb', allow_patterns=['config.json', 'model.bin', 'tokenizer.json', 'shared_vocabulary.txt'])
+          except Exception as e: print('no Norwegian this time')
+          P
+          mkdir /tmp/site && cp -r tools bg fonts /tmp/site/ && sudo useradd -m editor && sudo chown -R editor /tmp/job && chmod -R a+rX /tmp/site /tmp/venv
+      # the file came from a stranger: it is opened by a user without rights, without the network and without the key
+      - if: steps.next.outputs.what == 'edit'
+        continue-on-error: true
+        run: sudo unshare --net sudo -u editor env -i PATH=/usr/bin:/bin HOME=/home/editor JOB=/tmp/job HF_HUB_OFFLINE=1 /tmp/venv/bin/python /tmp/site/tools/editor.py make
+      - if: steps.next.outputs.what == 'edit' && !cancelled()
+        env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
+        run: /tmp/venv/bin/python tools/editor.py send
+      - if: steps.next.outputs.what == 'publish'
+        env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
+        run: /tmp/venv/bin/python tools/editor.py publish
+      - if: steps.next.outputs.what == 'publish'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git add sent && (git diff --cached --quiet || git commit -qm 'Add clips that were sent in')
+          for i in 1 2 3; do git push -q origin HEAD:main && break; git fetch -q --depth 1 origin main && git rebase -q origin/main; done
+          test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null || true
+      - if: steps.next.outputs.what == 'publish'
+        env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
+        run: /tmp/venv/bin/python tools/editor.py done
