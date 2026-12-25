@@ -20,7 +20,7 @@ jobs:
         env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
         run: if [ -n "$FIREBASE_KEY" ] || [ "${{ inputs.test }}" = true ]; then echo "there=yes" >> "$GITHUB_OUTPUT"; else echo "The secret FIREBASE_KEY is not there yet, so there is nothing to do."; fi
       - if: steps.key.outputs.there == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with: { persist-credentials: false, sparse-checkout: "tools\nsent\nbg\nfonts\ncards.json\nclips/l12-6.mp4\nclips/l12-20.mp4", sparse-checkout-cone-mode: false }
       - if: steps.key.outputs.there == 'yes'
         id: next
@@ -33,7 +33,7 @@ jobs:
       - if: steps.next.outputs.what == 'edit'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          /tmp/venv/bin/pip install -q faster-whisper==1.2.1 fonttools==4.60.1 brotli==1.1.0 pillow==11.3.0
+          /tmp/venv/bin/pip install -q faster-whisper==1.2.1 fonttools==4.60.1 brotli==1.2.0 pillow==11.3.0
           /tmp/venv/bin/python - <<'P'
           from huggingface_hub import snapshot_download as get
           get('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/job/models/whisper')
