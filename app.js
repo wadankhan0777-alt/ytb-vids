@@ -38,7 +38,7 @@ const buzz = n => { try { if (navigator.userActivation?.hasBeenActive !== false)
 
 /* ---------- small pieces ---------- */
 function button(cls, icon, label, fn) { const b = el('button', cls, icon ? ico(icon) : ''); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = e => { e.stopPropagation(); e.preventDefault(); fn(b, e); }; return b; }
-function face(k, tag = 'a') { const p = PEOPLE[k], a = el(tag, 'av', star(p.s[0], p.s[1], p.h)); if (tag === 'a') { a.href = '#/u/' + k; a.setAttribute('aria-label', p.n); } return a; }
+function face(k, tag = 'a') { const p = PEOPLE[k], a = el(tag, 'av', sign(p)); if (tag === 'a') { a.href = '#/u/' + k; a.setAttribute('aria-label', p.n); } return a; }
 function follow(k, cls = '') { const b = button('fl ' + cls, 'plus', 'Follow', () => { follows = toggle(follows, k); store.set('follows', follows); buzz(8); $$('.fl').forEach(x => { x.classList.remove('gone'); x.classList.toggle('on', follows.includes(x.dataset.k)); }); }); b.insertAdjacentHTML('beforeend', ico('ok')); b.dataset.k = k; b.classList.toggle('on', follows.includes(k)); if (cls === 'mini' && follows.includes(k)) b.classList.add('gone'); return b; }
 function link(cls, t, href) { const a = txt('a', cls, t); a.href = href; return a; }
 function cover(b, cls = 'cv') { const i = el('img', cls); i.src = BOOKS[b].c; i.alt = ''; i.loading = 'lazy'; i.draggable = false; return i; }
@@ -320,8 +320,8 @@ async function awake() { try { if (prefs.auto && !document.hidden && !lock) { lo
 function hum() { if (typeof Sound === 'undefined') return; const c = active && active.c, k = prefs.hum && c && c.b && !document.hidden ? PHOTO[c.g].snd || 'wind' : ''; k ? Sound.play(k) : Sound.stop(); root.classList.toggle('onq', !!(c && c.b)); }
 let layer = 0, lit = '';
 function ambient(c) {
-  root.style.setProperty('--ac', c && c.g ? PHOTO[c.g].ac : '#b7d3a6'); if (!DESK.matches) return;
-  const u = !c ? 'url(bg/tide-b.webp)' : c.g ? `url(bg/${c.g}-b.webp)` : `url(${c.i})`; if (u === lit) return; lit = u; layer ^= 1;
+  root.style.setProperty('--ac', '#d8d5cf'); if (!DESK.matches) return;
+  const u = !c ? 'url(bg/tide-grey-b.webp)' : c.g ? `url(bg/${c.g}-b.webp)` : `url(${c.i})`; if (u === lit) return; lit = u; layer ^= 1;
   const L = $('#amb').children; L[layer].style.backgroundImage = u; L[layer].classList.add('on'); L[layer ^ 1].classList.remove('on');
 }
 function flags() {
@@ -348,7 +348,7 @@ function order(pool, first) {
   return out.concat(v);
 }
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !tale && e.target.parentNode === view) { activate(e.target); near(view); } }), { threshold: .6 });
-function shell(c) { const s = el('section', 'card ' + (c.b ? 'quote' : 'clip')); s.c = c; s.dataset.id = c.id; return s; }
+function shell(c) { const s = el('section', 'card ' + (c.b ? 'quote' : 'clip') + (c.l ? ' gl' : '')); s.c = c; s.dataset.id = c.id; return s; }
 function pour(f, list) { list.forEach(c => { const s = shell(c); f.append(s); io.observe(s); }); }
 function start(f, list, refill, at = 0) { if (active && active.parentNode === f) stop(); [...f.children].forEach(s => io.unobserve(s)); f.replaceChildren(); f.refill = refill; pour(f, list); f.scrollTop = at * f.clientHeight; near(f); activate(f.children[at]); }
 const place = f => Math.max(0, Math.min(f.children.length - 1, Math.round(f.scrollTop / (f.clientHeight || 1))));
@@ -509,7 +509,7 @@ $('#auto').onclick = () => { turn('auto'); }; $('#hum').onclick = () => { turn('
 
 /* ---------- pages ---------- */
 function tile(c, list, big, at) {
-  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv' + (c.m || c.sent ? ' m' : ''))); a.href = '#/c/' + c.id; a.dataset.id = c.id; if (c.b) dress(a, c); a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a, at != null ? Math.max(.05, SUBS[c.id][at][0] - .3) : 0); };
+  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv' + (c.m || c.sent ? ' m' : '') + (c.l ? ' gl' : ''))); a.href = '#/c/' + c.id; a.dataset.id = c.id; if (c.b) dress(a, c); a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a, at != null ? Math.max(.05, SUBS[c.id][at][0] - .3) : 0); };
   if (c.b) { if (c.c) a.classList.add('ti'); a.append(txt('p', '', c.c || c.t.replace(/\n/g, ' '))); if (c.x) a.insertAdjacentHTML('beforeend', `<em>${ico('stack')}</em>`); if (big) { a.style.setProperty('--l', c.c ? 6 : Math.max(4, Math.min(9, Math.round(c.t.length / 17)))); const w = el('span', 'by'); w.append(face(acc(c), 'i'), txt('b', '', PEOPLE[acc(c)].n)); a.append(w); } }
   else {
     const i = el('img'); i.src = c.i; i.alt = ''; i.loading = 'lazy'; a.append(i); a.insertAdjacentHTML('beforeend', `<em>${ico('play')}${at != null ? clock(SUBS[c.id][at][0]) : c.d ? clock(c.d) : ''}</em>`); if (at != null) { a.classList.add('hit'); a.append(txt('span', 'tn', SUBS[c.id].slice(at, at + 3).filter(x => x[4] !== 1).map(x => x[2]).join(' '))); } else if (big) a.append(txt('span', 'tn', c.n));
@@ -586,7 +586,7 @@ function mePage(tab) {
   Object.entries(T).forEach(([k, [i, l]]) => { const a = el('a', k === tab ? 'on' : '', ico(i) + `<b>${l.length}</b>`); a.href = '#/me/' + k; a.setAttribute('aria-label', k); t.append(a); });
   let body = grid(T[tab][1], T[tab][0]);
   if (tab === 'notes' && N.length) { body = el('div', 'nlist'); N.forEach(c => { const r = el('div', 'nr'), x = el('div'); (notes[c.id] || []).forEach(n => x.append(txt('p', '', n.t))); x.append(txt('span', '', title(c) + (c.b ? ' · ' + spot(c) : ''))); r.append(tile(c, N), x); body.append(r); }); }
-  if (Account.on) { const a = el('a', 'sendin', ico('plus')); a.href = '#/send'; a.append(txt('b', '', Account.owner ? 'Inbox' : 'Send in a video or a book')); h.append(a); }
+  if (Account.on) h.prepend(accountCard());
   return G.length ? [h, sh, t, body] : [h, t, body];
 }
 function tilt(w) { if (TOUCH.matches || CALM) return; w.onpointermove = e => { const b = w.getBoundingClientRect(); w.style.setProperty('--rx', ((e.clientX - b.left) / b.width - .5) * 26 + 'deg'); w.style.setProperty('--ry', ((e.clientY - b.top) / b.height - .5) * -20 + 'deg'); }; w.onpointerleave = () => { w.style.removeProperty('--rx'); w.style.removeProperty('--ry'); }; }
@@ -627,9 +627,9 @@ function route(again) {
   if (shown != null) { if (view && view.id === 'page') pos[shown] = view.scrollTop; if (!backing) trail.push(shown); }
   const wasBack = backing; backing = false; shown = h; closeSheet(); if (tale) closeTale();
   const [, a = '', b, c] = h.split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-  const tab = { '': 'home', c: 'home', tag: 'discover', book: 'books', u: 'discover', saved: 'me', liked: 'me', send: 'me' }[a] ?? a;
+  const tab = { '': 'home', c: 'home', tag: 'discover', book: 'books', u: 'discover', saved: 'me', liked: 'me', send: 'me', inbox: 'me', account: 'me', signup: 'me', signin: 'me' }[a] ?? a;
   if (tab !== 'v') $$('#nav a, #tabs a').forEach(x => x.classList.toggle('on', x.dataset.v === tab));
-  $('#back').hidden = !['book', 'u', 'tag', 'v', 'send'].includes(a) && !((a === 'saved' || a === 'liked') && b);
+  $('#back').hidden = !['book', 'u', 'tag', 'v', 'send', 'inbox', 'account', 'signup', 'signin'].includes(a) && !((a === 'saved' || a === 'liked') && b);
   root.classList.toggle('deep', !$('#back').hidden);
   const page = (...n) => { show($('#page')); const p = $('#page'); p.className = 'page p-' + (a || 'x'); p.replaceChildren(...n); p.scrollTop = wasBack ? pos[h] || 0 : 0; p.classList.toggle('still', wasBack); ambient(null); syncPanel(); };
   const from = (list, id) => { const f = $('#list'); show(f); syncPanel(); start(f, list, null, Math.max(0, list.findIndex(x => x.id === id))); };
@@ -638,7 +638,7 @@ function route(again) {
   if (a === 'book' && BOOKS[b]) { const l = CARDS.filter(x => x.b === b); return c ? from(l, c) : page(...bookPage(b)); }
   if (a === 'u' && PEOPLE[b]) return page(...userPage(b));
   if (a === 'saved' || a === 'liked') { const l = pick(a === 'saved' ? saved : liked); return b && l.length ? from(l, b) : page(...mePage(a)); }
-  if (a === 'send' && Account.on) return page(sendPage());
+  if (['signup', 'signin', 'account', 'send', 'inbox'].includes(a) && Account.on) return page(accountPages(a));
   if (a === 'me') return page(...mePage(b));
   if (a === 'v' && ctx && ctx.list.some(x => x.id === b)) return from(ctx.list, b);
   if (a === 'following') {
@@ -676,13 +676,13 @@ addEventListener('keydown', e => {
 /* ---------- begin ---------- */
 (async () => {
   const t0 = performance.now(); flags();
-  const d = await (await fetch('cards.json?v=6')).json();
+  const d = await (await fetch('cards.json?v=7')).json();
   FONTS = d.fonts || FONTS; flags(); BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
   $('#side').append(...Object.keys(PEOPLE).map(k => ring(k)));
   const x = await fetch('sent/cards.json').then(r => r.json()).catch(() => null);   // clips that people sent in and the owner chose
   if (x && x.cards) { Object.entries(x.people || {}).forEach(([k, p]) => PEOPLE[k] ||= p); x.cards.forEach(c => { if (PEOPLE[c.k] && !BY[c.id]) CARDS.push(BY[c.id] = c); }); }
-  await Account.start();
-  Promise.all(['subs.json?v=6', 'subs-no.json?v=6'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = { ...s, ...(x && x.subs) }; NORSK = { ...n, ...(x && x.no) }; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
+  await Account.start(() => { if (location.hash.startsWith('#/me')) route(true); });
+  Promise.all(['subs.json?v=7', 'subs-no.json?v=7'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = { ...s, ...(x && x.subs) }; NORSK = { ...n, ...(x && x.no) }; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
   const lib = typeof Library === 'undefined' ? null : Library.load().then(() => Library.ok = true).catch(() => {});
   await Promise.race([Promise.all([lib, ...['30px Pen', '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))]), new Promise(r => setTimeout(r, 2500))]);
   route(true);

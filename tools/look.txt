@@ -1,1 +1,2 @@
-format=gbrp,colorchannelmixer=rr=0.1410:rg=0.7491:rb=0.1175:gr=0.2887:gg=0.7700:gb=0.0978:br=0.2916:bg=0.9710:bb=0.0159,lutrgb=r='clip(val*0.9240-10.71\,0\,255)':g='clip(val*0.9240-10.71\,0\,255)':b='clip(val*0.9240-10.71\,0\,255)',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p
+format=gbrp,colorchannelmixer=rr=0.9056:rg=0.0858:rb=0.0086:gr=0.0256:gg=0.9658:gb=0.0086:br=0.0256:bg=0.0858:bb=0.8886,lutrgb=r='clip(val*0.945-5.74\,0\,255)':g='clip(val*0.945-5.74\,0\,255)':b='clip(val*0.945-5.74\,0\,255)'
+format=gbrp,colorchannelmixer=rr=0.2126:rg=0.7152:rb=0.0722:gr=0.2126:gg=0.7152:gb=0.0722:br=0.2126:bg=0.7152:bb=0.0722,lutrgb=r='clip(val*0.9632-13.16\,0\,255)':g='clip(val*0.9632-13.16\,0\,255)':b='clip(val*0.9632-13.16\,0\,255)'

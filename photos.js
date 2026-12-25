@@ -1,32 +1,6 @@
 /* real photos free of copyright (public domain / CC0), blended with real clouds and coloured in one style; sources in bg/SOURCES.txt */
-Object.assign(PHOTO, {
-  arch: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'night', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  bench: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  boat: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  cliff: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  dome: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  door: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  dune: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  dusk: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  frost: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  graves: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  hill: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'night', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  hood: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  jetty: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  lamp: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  minaret: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  moon: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'night', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  path: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  pines: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  reeds: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  road: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  row: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  shore: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  snow: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  still: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'night', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  surge: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  tide: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  tree: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  tunnel: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'wind', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } },
-  waves: { w: 1080, h: 1920, x: .5, y: .5, ac: '#a9cbd9', snd: 'waves', fx: { fog: { a: .5, col: '#5b7c8c' }, dust: { a: .5, n: 22, col: '#b9d3de' } } }
-});
+{
+  const SND = {'arch': 'night', 'bench': 'wind', 'boat': 'waves', 'cliff': 'waves', 'dome': 'wind', 'door': 'wind', 'dune': 'wind', 'dusk': 'wind', 'frost': 'wind', 'graves': 'wind', 'hill': 'night', 'hood': 'wind', 'jetty': 'waves', 'lamp': 'wind', 'minaret': 'waves', 'moon': 'night', 'path': 'wind', 'pines': 'wind', 'reeds': 'wind', 'road': 'wind', 'row': 'waves', 'shore': 'waves', 'snow': 'wind', 'still': 'night', 'surge': 'waves', 'tide': 'waves', 'tree': 'wind', 'tunnel': 'wind', 'waves': 'waves'};
+  const TONE = { '': ['#a9cbd9', '#5b7c8c'], '-grey': ['#d6d3ce', '#7c7b79'], '-red': ['#e6ab9d', '#8c5248'], '-sand': ['#dcc6a2', '#8c7758'], '-green': ['#b5cbb9', '#5f7d6c'] };
+  for (const [k, snd] of Object.entries(SND)) for (const [t, [ac, fog]] of Object.entries(TONE)) PHOTO[k + t] = { w: 1080, h: 1920, x: .5, y: .5, ac, snd, fx: { fog: { a: .5, col: fog }, dust: { a: .5, n: 22, col: ac } } };
+}

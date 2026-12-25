@@ -36,7 +36,7 @@ const at = `${FILES}${id}/${name}.bin`, tag = `${at}?${encodeURIComponent(ix.boo
   const api = {
     open: false,
     async load() {
-      const r = await fetch('library/index.json?v=6'); if (!r.ok) throw Error(r.status); ix = await r.json();
+      const r = await fetch('library/index.json?v=7'); if (!r.ok) throw Error(r.status); ix = await r.json();
       const s = localStorage.getItem('library'); if (s && crypto.subtle) try { await use(un(s)); } catch { localStorage.removeItem('library'); }
     },
     has: id => !!(ix && ix.books[id]), size: id => ix.books[id].size, pages: id => ix && ix.books[id] ? ix.books[id].pages : 0, map, piece,

@@ -118,7 +118,7 @@ Style: E,Figtree,37,&H00FFFFFF,&H60FFFFFF,&H50000000,&H00000000,1,0,0,0,100,100,
         w = cl(t).split(); x = ''
         for k, y in enumerate(w):
             e = T[k + 1] if k + 1 < len(T) else b; s0, s1 = round((T[k] - a) * 1000), round((e - a) * 1000)
-            x += f'{{\\1c&H78D7FF&\\t({s1},{s1 + 90},\\1c&HFFFFFF&)}}' if k == 0 else f'{{\\1c&HFFFFFF&\\1a&H50&\\t({s0},{s0 + 60},\\1c&H78D7FF&\\1a&H00&)\\t({s1},{s1 + 90},\\1c&HFFFFFF&)}}'
+            x += f'{{\\1c&HA8D9EE&\\t({s1},{s1 + 90},\\1c&HFFFFFF&)}}' if k == 0 else f'{{\\1c&HFFFFFF&\\1a&H50&\\t({s0},{s0 + 60},\\1c&HA8D9EE&\\1a&H00&)\\t({s1},{s1 + 90},\\1c&HFFFFFF&)}}'
             x += y + ' '
         o += D_(a, b, 'E', '{\\fad(90,90)}' + x.strip())
         if N: o += D_(a, b, 'N', '{\\fad(90,90)}' + cl(N[i]))
@@ -153,10 +153,11 @@ def make():
     from fontTools.ttLib import TTFont
     for f in glob.glob(HERE + '/fonts/figtree-latin*-normal.woff2'):
         t = TTFont(f); t.flavor = None; t.save(fonts + '/' + os.path.basename(f)[:-6] + '.ttf')
-    look = open(HERE + '/tools/look.txt').read().strip(); bg = sorted(f for f in glob.glob(HERE + '/bg/*.webp') if not re.search(r'-[sb]\.webp$', f)); random.seed(job['id'] + (job['made'] or '')); random.shuffle(bg); C = []
+    looks = open(HERE + '/tools/look.txt').read().split(); allbg = sorted(f for f in glob.glob(HERE + '/bg/*.webp') if not re.search(r'-[sb]\.webp$', f)); random.seed(job['id'] + (job['made'] or '')); random.shuffle(allbg); first = random.random() < .5; C = []
     if V: q = json.loads(sh('ffprobe', '-v', 'error', '-select_streams', 'v', '-print_format', 'json', '-show_streams', work))['streams'][0]; vw, vh = q['width'], q['height']
     picks = best(w, dur); assert picks, 'I could not find a part that makes sense by itself.'
     for n, (ws, score) in enumerate(picks):
+        grey = (n % 2 == 0) == first; look = looks[grey]; bg = [f for f in allbg if f.endswith('-grey.webp' if grey else ('-sand.webp', '-grey.webp'))] or allbg        # every other clip is grey, the rest keep their own colours
         after = min([x[0] for x in w if x[0] > ws[-1][1]] or [dur]); a = max(0, ws[0][0] - .12); b = min(ws[-1][1] + .45, after, dur); d = round(b - a, 2)
         ws = [x for x in ws if not foreign(x[2])]; L = lines([[round(x[0] - a, 2), round(x[1] - a, 2), x[2]] for x in ws]); N = []
         ass(L, N, d, job['title'], f'{D}/{n}.ass'); Image.open(bg[n % len(bg)]).convert('RGB').resize((W, H), Image.LANCZOS).save(D + '/bg.png'); I = ['-loop', 1, '-framerate', 25, '-t', d, '-i', D + '/bg.png']

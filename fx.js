@@ -11,9 +11,9 @@ const FX = (() => {
   /* every effect and its normal settings; a = how strong, v = how fast, 1 is the calm normal for both */
   const BASE = {
     water: { a: 1, v: 1, size: 1, glit: 1, dir: 90 }, clouds: { a: 1, v: 1, dir: 0, shade: 1 }, sway: { a: 1, v: 1 }, drops: { a: 1, v: 1, size: 1 },
-    fog: { a: 1, v: 1, y: [.2, 1], col: '#8b979b' }, stars: { a: 1, v: 1, add: 0, y: .6 }, rays: { a: 1, v: 1, at: null, dir: 90, wide: 360, n: 1, reach: .6, col: '#ffe6bd' },
+    fog: { a: 1, v: 1, y: [.2, 1], col: '#959493' }, stars: { a: 1, v: 1, add: 0, y: .6 }, rays: { a: 1, v: 1, at: null, dir: 90, wide: 360, n: 1, reach: .6, col: '#ffe6bd' },
     flicker: { a: 1, v: 1 }, glow: { a: 1, v: 1, col: '#ffd9a0' },
-    rain: { a: 1, v: 1, n: 90, slant: .12, col: '#dfe9f3' }, snow: { a: 1, v: 1, n: 80, wind: 1, col: '#eef4fa' }, dust: { a: 1, v: 1, n: 36, y: [0, 1], col: '#ffe2bd' },
+    rain: { a: 1, v: 1, n: 90, slant: .12, col: '#e8e7e6' }, snow: { a: 1, v: 1, n: 80, wind: 1, col: '#f4f3f2' }, dust: { a: 1, v: 1, n: 36, y: [0, 1], col: '#ffe2bd' },
     embers: { a: 1, v: 1, n: 34, at: [.5, .9, .3], col: '#ff9a4d' }, leaves: { a: 1, v: 1, n: 6, y: 1, col: ['#b5652a', '#d08a3c'] }
   };
   const FLY = ['rain', 'snow', 'dust', 'embers', 'leaves'], MASKED = ['water', 'clouds', 'sway', 'stars'];
@@ -243,12 +243,10 @@ float f=cos(t*(.8+.9*s.w)+s.x*30.),b=mix(4.6,9.5,s.z*s.z);z=vec2(b,b*(abs(f)*.85
   return api;
 })();
 
-/* a different star for every account, drawn from its number of points */
-function star(n, m, h) {
-  const pt = (i, r, o = 0) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2 + o; return (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); };
-  const web = (r, k, o) => { let d = ''; const done = new Set(); for (let s = 0; s < n; s++) { if (done.has(s)) continue; let i = s; d += 'M' + pt(i, r, o); do { done.add(i); i = (i + k) % n; if (i !== s) d += 'L' + pt(i, r, o); } while (i !== s); d += 'Z'; } return d; };
-  const id = "st" + (star.n = (star.n || 0) + 1);
-  return `<svg class="star" viewBox="-50 -50 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".25" r=".95"><stop offset="0" stop-color="hsl(${h} 42% 38%)"/><stop offset=".6" stop-color="hsl(${h} 48% 18%)"/><stop offset="1" stop-color="hsl(${h} 55% 9%)"/></radialGradient></defs><circle r="50" fill="url(#${id})"/><path d="${web(39, m)}" fill="hsl(${h} 60% 70% / .13)" stroke="hsl(${h} 62% 84%)" stroke-width="1.900" stroke-linejoin="round"/><path d="${web(17, Math.max(2, m - 1), Math.PI / n)}" fill="hsl(${h} 60% 80% / .25)" stroke="hsl(${h} 70% 90%)" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
+/* the picture of an account: the name in Arabic writing, or first letters for people without one */
+function sign(p) {
+  const L = p.ar ? p.ar.split(' ') : [p.n.replace(/^(shaykh|sheikh|imam|dr\.?|ustadh)\s+/i, '').split(/\s+/).slice(0, 2).map(w => w[0].toUpperCase()).join('')], z = !p.ar ? 38 : L.length > 1 ? 31 : 34;
+  return `<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${['#242322', '#35322e', '#d9d4cb'][p.h % 3]}"/><g fill="${p.h % 3 === 2 ? '#1b1a18' : '#efece6'}" font-family="Naskh, Ui, serif" font-size="${z}" text-anchor="middle">${L.map((w, i) => `<text x="50" y="${L.length > 1 ? 41 + i * 29 : 58}">${w.replace(/[<&]/g, '')}</text>`).join('')}</g></svg>`;
 }
 
 /* little stars that fly out of a like */
@@ -266,13 +264,13 @@ async function picture({ photo, font, who, text, open, close, title, line, extra
   const W = 1080, H = 1920, c = document.createElement('canvas'), g = c.getContext('2d'), p = PHOTO[photo]; c.width = W; c.height = H;
   const im = new Image(); im.src = `bg/${photo}.webp`; await im.decode();
   const s = Math.max(W / p.w, H / p.h); g.drawImage(im, -(p.w * s - W) * p.x, -(p.h * s - H) * p.y, p.w * s, p.h * s);
-  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, '#07090dA0'); sh.addColorStop(.25, '#07090d40'); sh.addColorStop(.62, '#07090d30'); sh.addColorStop(1, '#07090dE6'); g.fillStyle = sh; g.fillRect(0, 0, W, H); if (deep) { g.fillStyle = '#04070c85'; g.fillRect(0, 0, W, H); }
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, '#090909A0'); sh.addColorStop(.25, '#09090940'); sh.addColorStop(.62, '#09090930'); sh.addColorStop(1, '#090909E6'); g.fillStyle = sh; g.fillRect(0, 0, W, H); if (deep) { g.fillStyle = '#07070785'; g.fillRect(0, 0, W, H); }
   if (cover) {
     await Promise.all(['90px Strong', '600 40px Ui', '50px Pen'].map(f => document.fonts.load(f, 'aāḥ'))); const T = cover.toUpperCase().split(' '); let z = 172, L;
     for (;; z -= 4) { g.font = `${z}px Strong, Naskh, sans-serif`; L = ['']; for (const w of T) { const k = L.length - 1, n = L[k] ? L[k] + ' ' + w : w; if (L[k] && g.measureText(n).width > W - 150) L.push(w); else L[k] = n; } if (z < 60 || (L.length * z < H * .42 && L.every(l => g.measureText(l).width <= W - 150))) break; }
-    let y = H * .40 - L.length * z / 2 + z / 2; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000d'; g.shadowBlur = 30; g.fillStyle = '#eef4f7'; L.forEach(l => { g.fillText(l, W / 2, y); y += z; });
+    let y = H * .40 - L.length * z / 2 + z / 2; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000d'; g.shadowBlur = 30; g.fillStyle = '#f4f3f2'; L.forEach(l => { g.fillText(l, W / 2, y); y += z; });
     g.strokeStyle = g.fillStyle = p.ac; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2 - 200, y); g.lineTo(W / 2 + 190, y); g.quadraticCurveTo(W / 2 + 212, y, W / 2 + 212, y + 20); g.stroke(); g.beginPath(); g.arc(W / 2 - 216, y, 9, 0, 7); g.fill(); y += 74;
-    for (const [t, w, z0] of [[title, 600, 42], [line, 400, 34]]) { let k = z0; do { g.font = `${w} ${k}px Ui, Naskh, sans-serif`; } while (g.measureText(t).width > W - 120 && --k > 18); g.fillText(t, W / 2, y); y += 56; g.fillStyle = '#cfd8e0'; }
+    for (const [t, w, z0] of [[title, 600, 42], [line, 400, 34]]) { let k = z0; do { g.font = `${w} ${k}px Ui, Naskh, sans-serif`; } while (g.measureText(t).width > W - 120 && --k > 18); g.fillText(t, W / 2, y); y += 56; g.fillStyle = '#d7d6d5'; }
     g.font = '50px Pen, serif'; g.fillStyle = '#ffffffb8'; g.fillText('athari ilm', W / 2, H - 96); return new Promise(r => c.toBlob(r, 'image/png'));
   }
   const fam = `${font}, Naskh, serif`, wide = W - 190; await Promise.all([`60px ${font}`, '60px Naskh', '600 30px Ui', '30px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ')));
@@ -282,10 +280,10 @@ async function picture({ photo, font, who, text, open, close, title, line, extra
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.shadowColor = '#000c'; g.shadowBlur = 26;
   g.font = `${z * .6}px ${fam}`; g.fillStyle = p.ac; wl.forEach(l => { g.fillText(l, W / 2, y); y += z * .8; }); if (wl.length) y += z * .5;
   L.forEach((l, i) => {
-    g.font = `${z}px ${fam}`; g.fillStyle = '#f1f5f9'; g.fillText(l, W / 2, y); const w = g.measureText(l).width / 2; g.fillStyle = p.ac; g.font = `${z * 1.500}px ${fam}`;
+    g.font = `${z}px ${fam}`; g.fillStyle = '#f5f4f3'; g.fillText(l, W / 2, y); const w = g.measureText(l).width / 2; g.fillStyle = p.ac; g.font = `${z * 1.500}px ${fam}`;
     if (!i && open) g.fillText(open, W / 2 - w - z * .32, y + z * .2); if (i === L.length - 1 && close) g.fillText(close, W / 2 + w + z * .32, y + z * .2); y += lh;
   });
-  if (title) { y += z * .5; g.fillStyle = p.ac; g.globalAlpha = .8; g.fillRect(W / 2 - 44, y - 6, 88, 3); g.globalAlpha = 1; y += 46; const fitF = (t, w, z0) => { let k = z0; do { g.font = `${w} ${k}px Ui, Naskh, sans-serif`; } while (g.measureText(t).width > W - 120 && --k > 20); }; fitF(title, 600, 40); g.fillText(title, W / 2, y); y += 52; g.fillStyle = '#cfd8e0'; fitF(line, 400, 34); g.fillText(line, W / 2, y); if (extra) { y += 46; g.globalAlpha = .75; fitF(extra, 400, 28); g.fillText(extra, W / 2, y); g.globalAlpha = 1; } }
+  if (title) { y += z * .5; g.fillStyle = p.ac; g.globalAlpha = .8; g.fillRect(W / 2 - 44, y - 6, 88, 3); g.globalAlpha = 1; y += 46; const fitF = (t, w, z0) => { let k = z0; do { g.font = `${w} ${k}px Ui, Naskh, sans-serif`; } while (g.measureText(t).width > W - 120 && --k > 20); }; fitF(title, 600, 40); g.fillText(title, W / 2, y); y += 52; g.fillStyle = '#d7d6d5'; fitF(line, 400, 34); g.fillText(line, W / 2, y); if (extra) { y += 46; g.globalAlpha = .75; fitF(extra, 400, 28); g.fillText(extra, W / 2, y); g.globalAlpha = 1; } }
   g.font = `50px ${fam}`; g.fillStyle = '#ffffffb8'; g.fillText('athari ilm', W / 2, H - 96);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
