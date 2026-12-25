@@ -2,6 +2,8 @@
 name: editor
 on:
   workflow_dispatch:
+    inputs:
+      test: { description: 'Only try the editor on one clip of the app. Nothing is published.', type: boolean, default: false }
   schedule:
     - cron: '7,27,47 * * * *'
 permissions:
@@ -16,16 +18,18 @@ jobs:
     steps:
       - id: key
         env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
-        run: if [ -n "$FIREBASE_KEY" ]; then echo "there=yes" >> "$GITHUB_OUTPUT"; else echo "The secret FIREBASE_KEY is not there yet, so there is nothing to do."; fi
+        run: if [ -n "$FIREBASE_KEY" ] || [ "${{ inputs.test }}" = true ]; then echo "there=yes" >> "$GITHUB_OUTPUT"; else echo "The secret FIREBASE_KEY is not there yet, so there is nothing to do."; fi
       - if: steps.key.outputs.there == 'yes'
         uses: actions/checkout@v4
-        with: { persist-credentials: false, sparse-checkout: "tools\nsent\nbg\nfonts\ncards.json", sparse-checkout-cone-mode: false }
+        with: { persist-credentials: false, sparse-checkout: "tools\nsent\nbg\nfonts\ncards.json\nclips/l12-6.mp4\nclips/l12-20.mp4", sparse-checkout-cone-mode: false }
       - if: steps.key.outputs.there == 'yes'
         id: next
         env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
         run: |
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q google-auth==2.40.3 requests==2.32.4
-          /tmp/venv/bin/python tools/editor.py fetch
+          if [ "${{ inputs.test }}" = true ]; then
+            mkdir -p /tmp/job && cp clips/l12-20.mp4 /tmp/job/raw && echo '{"id":"test_0","title":"Test","by":"Test","parts":1,"made":"2026-01-01T00:00:00Z","pick":[]}' > /tmp/job/job.json && echo "what=edit" >> "$GITHUB_OUTPUT"
+          else /tmp/venv/bin/python tools/editor.py fetch; fi
       - if: steps.next.outputs.what == 'edit'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
@@ -39,9 +43,11 @@ jobs:
       - if: steps.next.outputs.what == 'edit'
         continue-on-error: true
         run: sudo unshare --net sudo -u editor env -i PATH=/usr/bin:/bin HOME=/home/editor JOB=/tmp/job HF_HUB_OFFLINE=1 /tmp/venv/bin/python /tmp/site/tools/editor.py make
-      - if: steps.next.outputs.what == 'edit' && !cancelled()
+      - if: steps.next.outputs.what == 'edit' && !inputs.test && !cancelled()
         env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
         run: /tmp/venv/bin/python tools/editor.py send
+      - if: inputs.test && !cancelled()
+        run: ls -la /tmp/job/out && test -s /tmp/job/out/clips.json && ffprobe -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 /tmp/job/out/0-b.mp4
       - if: steps.next.outputs.what == 'publish'
         env: { FIREBASE_KEY: '${{ secrets.FIREBASE_KEY }}' }
         run: /tmp/venv/bin/python tools/editor.py publish
