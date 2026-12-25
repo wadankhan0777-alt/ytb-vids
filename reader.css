@@ -1,0 +1,43 @@
+#rdr{position:fixed;inset:0;z-index:60;background:#0a0d13;display:flex;flex-direction:column;color:#e9e4d8;animation:rin .28s var(--ease,ease)}
+@keyframes rin{from{opacity:0;transform:translateY(14px)}}
+#rdr header{display:flex;align-items:center;gap:4px;height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;flex:none;background:#0a0d13}
+#rdr header b{flex:1;min-width:0;font:600 15px/1.2 Ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rdr button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:inherit;border-radius:50%;flex:none;cursor:pointer}
+#rdr button.on{color:var(--ac,#a9cbe6)}
+#rdr svg{width:23px;height:23px}
+#rdr .room{flex:1;overflow:auto;overscroll-behavior:contain;outline:0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative}
+#rdr .pages{--z:1;width:calc(min(100%,820px)*var(--z));margin:0 auto;padding:8px 0;min-width:0}
+#rdr .pg{position:relative;width:100%;background:#12161f;margin:0 0 10px;overflow:hidden}
+#rdr .pg canvas{display:block;width:100%;height:100%;animation:pin .25s}
+#rdr:not(.day) .pg canvas{filter:invert(.9) hue-rotate(180deg) sepia(.18) brightness(.95)}
+@keyframes pin{from{opacity:0}}
+#rdr .pg:not(.ok)::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#ffffff0d 50%,transparent 65%);background-size:260% 100%;animation:shi 1.5s linear infinite}
+@keyframes shi{from{background-position:140% 0}to{background-position:-60% 0}}
+#rdr .pg.mk::before{content:"";position:absolute;z-index:3;left:0;top:0;bottom:0;width:3px;background:#d9b26a}
+#rdr footer{flex:none;display:flex;align-items:center;gap:8px;padding:6px 16px calc(8px + env(safe-area-inset-bottom));font:600 14px Ui,sans-serif;opacity:0;transition:opacity .3s;background:#0a0d13}
+#rdr.on footer{opacity:1}
+#rdr footer input:not([type]){width:52px;height:36px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0f;color:inherit;font:inherit;font-size:16px;text-align:center}
+#rdr footer span{opacity:.6}#rdr footer span::before{content:"/ "}
+#rdr .track{position:relative;flex:1;height:36px;display:flex;align-items:center}
+#rdr .track input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;position:relative;z-index:2;cursor:pointer}
+#rdr .track::before{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:linear-gradient(90deg,#e9e4d8 calc(var(--n,0)*100%),#ffffff2b 0)}
+#rdr .track input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#e9e4d8}
+#rdr .track input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#e9e4d8}
+#rdr .ticks{position:absolute;left:9px;right:9px;top:0;bottom:0;pointer-events:none}
+#rdr .ticks i{position:absolute;top:8px;width:2px;height:6px;margin-left:-1px;border-radius:1px;background:#d9b26a;opacity:.8}
+#rdr .turn{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid #ffffff22;border-top-color:#e9e4d8;animation:sp .8s linear infinite}
+#rdr.on .turn,#rdr.bad .turn{display:none}
+@keyframes sp{to{transform:rotate(1turn)}}
+#rdr .again{position:absolute;left:50%;top:50%;margin:-28px;width:56px;height:56px;background:#1b2230}
+#rdr .textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-size-adjust:none;transform-origin:0 0;z-index:2;caret-color:transparent}
+#rdr .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+#rdr .textLayer ::selection{background:#6aa3d966;color:transparent}
+.ask{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:#05070bcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:20px;animation:pin .2s}
+.ask form{display:flex;align-items:center;gap:8px;width:min(400px,100%);padding:8px 8px 8px 18px;border-radius:20px;background:#141a25;color:#e9e4d8;border:1px solid #ffffff1c}
+.ask svg{width:22px;height:22px;flex:none}
+.ask input{flex:1;min-width:0;height:48px;background:none;border:0;outline:0;color:inherit;font:600 17px Ui,sans-serif}
+.ask button{width:46px;height:46px;border:0;border-radius:50%;background:#e9e4d8;color:#0a0d13;display:grid;place-items:center;cursor:pointer}
+.ask .wait button svg{animation:sp .8s linear infinite}
+.ask .no{animation:nono .35s;border-color:#e08a7a}
+@keyframes nono{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){#rdr,#rdr *,.ask *{animation-duration:.01s!important}#rdr .turn{animation-duration:1.6s!important}}

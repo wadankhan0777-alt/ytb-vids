@@ -13,10 +13,12 @@ const store = {
 };
 let liked = store.get('liked', []), saved = store.get('saved', []), seen = store.get('seen', []), follows = store.get('follows', []);
 let notes = store.get('notes', {}), days = store.get('days', {}), told = store.get('told', {});
-const prefs = { cc: true, auto: false, rate: 1, fx: true, font: 0, panel: true, hint: 0, peek: 0, ...store.get('prefs', {}) };
+const prefs = { sub: 'both', auto: false, rate: 1, fx: true, font: 0, panel: true, hint: 0, peek: 0, hum: false, ...store.get('prefs', {}) };
+if (prefs.cc === false) prefs.sub = ''; delete prefs.cc;
 const keep = () => store.set('prefs', prefs);
-const FONTS = ['Pen', 'Quill', 'Upright'], RATES = [1, 1.25, 1.5, 2];
-let BOOKS = {}, PEOPLE = {}, CARDS = [], BY = {}, SUBS = {};
+const RATES = [1, 1.25, 1.5, 2], TONGUES = ['both', 'en', 'no', ''];
+const FILES = 'https://raw.githubusercontent.com/wadankhan0777-alt/ytb-vids/downloads/';
+let FONTS = [{ id: 'Pen' }], BOOKS = {}, PEOPLE = {}, CARDS = [], BY = {}, SUBS = {}, NORSK = {};
 
 const acc = c => c.b ? BOOKS[c.b].k : c.k || 'jibril';
 const title = c => c.b ? BOOKS[c.b].t : c.n;
@@ -27,7 +29,11 @@ const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1)
 const clock = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const toggle = (list, id) => list.includes(id) ? list.filter(x => x !== id) : [id, ...list];
 const readTime = t => Math.max(4.5, Math.min(18, t.split(/\s+/).length / 3.1 + 2.6));
-const buzz = n => { try { navigator.vibrate?.(n); } catch {} };
+const fontOf = c => (prefs.font ? FONTS[prefs.font - 1] : FONTS.find(f => f.id === c.f)) || FONTS[0];
+/* the lettering of a quote: its own, or the one you picked for all */
+function dress(e, c) { const f = fontOf(c); e.style.setProperty('--qf', f.id); e.style.setProperty('--lh', f.lh || 1.3); e.style.setProperty('--ls', (f.ls || 0) + 'em'); e.style.setProperty('--wt', f.wt || 400); return f; }
+{ const st = document.createElement('style'); st.textContent = Object.entries(PHOTO).map(([k, p]) => `.g-${k}{--ac:${p.ac};--im:url(bg/${k}.webp);--sm:url(bg/${k}-s.webp);--at:${p.x * 100}% ${p.y * 100}%}`).join(''); document.head.append(st); }
+const buzz = n => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(n); } catch {} };
 
 /* ---------- small pieces ---------- */
 function button(cls, icon, label, fn) { const b = el('button', cls, icon ? ico(icon) : ''); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = e => { e.stopPropagation(); e.preventDefault(); fn(b, e); }; return b; }
@@ -59,15 +65,20 @@ function marked(c) {
   if (own) { P[0] = P[0].slice(1); if (P[n].endsWith('.')) { P[n] = P[n].slice(0, -2); end = '”.'; } else P[n] = P[n].slice(0, -1); }
   return P.map((t, i) => ({ t, open: i ? '' : '“', close: i === n ? end : '' }));
 }
+const hasBook = b => typeof Library !== 'undefined' && Library.has(b);
+/* where it stands; with the book in the library a tap opens that very page */
+function place1(c, cls) {
+  if (!c.pg || !hasBook(c.b)) return txt('span', cls, spot(c));
+  const b = button(cls + ' pg', '', 'Open this page in the book', () => read(c.b, c.pg)); b.append(txt('span', '', spot(c))); b.insertAdjacentHTML('beforeend', ico('book')); return b;
+}
 function source(c) {
-  const r = el('div', 'ref'); r.append(link('', BOOKS[c.b].t, '#/book/' + c.b), txt('span', '', spot(c)));
-  if (extra(c)) r.append(txt('small', '', extra(c))); return r;
+  const r = el('div', 'ref'); r.append(link('', BOOKS[c.b].t, '#/book/' + c.b), place1(c, 'at')); if (extra(c)) r.append(txt('small', '', extra(c))); return r;
 }
 
 /* ---------- a post ---------- */
 function build(s) {
   if (s.f) return; const c = s.c;
-  s.className = 'card ' + (c.b ? 'quote g-' + c.g : 'clip') + (s.st ? ' st' : '') + (s === active ? ' on' : '');
+  s.className = 'card ' + (c.b ? 'quote' : 'clip') + (c.g ? ' g-' + c.g : '') + (c.m ? ' ' + c.m : '') + (s.st ? ' st' : '') + (s === active ? ' on' : '');
   s.f = el('div', 'frame'); s.append(s.f); s.i = s.i || 0; s.k = -2;
   c.b ? quote(s, c) : clip(s, c);
   const cap = s.cap = el('div', 'cap');
@@ -77,16 +88,19 @@ function build(s) {
   const r = s.r = el('div', 'rail'), a = el('div', 'who'); a.append(ring(acc(c)), follow(acc(c), 'mini')); r.append(a);
   r.append(button('like' + (liked.includes(c.id) ? ' on' : ''), 'heart', 'Like', () => like(c)), button('note' + (notes[c.id] ? ' on' : ''), 'note', 'Details and notes', () => details(c)),
     button('save' + (saved.includes(c.id) ? ' on' : ''), 'save', 'Save', () => save(c)), button('', 'share', 'Share', () => options(c)));
+  if (c.v) r.append(button('', 'get', 'Download', () => getClip(c)));
   if (c.b) { const d = el('a', 'disc'); d.href = '#/book/' + c.b; d.setAttribute('aria-label', BOOKS[c.b].t); d.append(cover(c.b)); r.append(d); }
   s.append(r); gestures(s); fit(s);
+  if (c.b) { const f = fontOf(c), spec = `${f.wt || 400} 30px ${f.id}`; if (!document.fonts.check(spec, 'aāḥ')) document.fonts.load(spec, 'aāḥ').then(() => s.f && fit(s)); }
 }
 function drop(s) { if (!s.f || s === active) return; s.replaceChildren(); s.f = s.r = s.cap = s.bg = s.sl = s.sls = s.seg = s.cc = null; }
 
 function quote(s, c) {
+  dress(s.f, c); s.classList.add('rv' + (c.id.charCodeAt(c.id.length - 1) + c.t.length) % 4);
   const M = marked(c), far = el('div', 'far'), n = M.length; s.bg = el('div', 'bg'); far.append(s.bg);
   s.sl = el('div', 'slides'); s.sls = []; s.qs = []; s.seg = el('div', 'seg' + (n < 2 ? ' one' : '')); s.num = el('div', 'num');
   M.forEach((m, i) => {
-    const x = el('div', 'sl'), q = el('div', 'q'), b = el('div', 'qi'), p = el('p'); let k = 0;
+    const x = el('div', 'sl'), q = el('div', 'q'), b = el('div', 'qi'), p = el('p', 'p'); let k = 0;
     if (!i && c.w) { const w = el('p', 'w'); k = words(w, c.w); b.append(w); }
     k += words(p, m.t, m.open, m.close); b.append(p); if (i === n - 1) b.append(source(c));
     b.style.setProperty('--n', k); b.style.setProperty('--st', Math.min(42, 1500 / k) + 'ms');
@@ -114,11 +128,12 @@ function slide(s, d, hand) {
 
 function clip(s, c) {
   const v = el('div', 'vid' + (c.yt ? ' yt' : '')); s.v = v;
-  if (c.i) { const i = el('img'); i.src = c.i; i.alt = ''; v.append(i); }
+  if (c.g) { const far = el('div', 'far'); s.bg = el('div', 'bg'); far.append(s.bg); s.f.append(far); if (c.m === 'voice') { const o = el('div', 'orbit'); o.append(face(acc(c), 'span')); v.append(o); } }
+  else if (c.i) { const i = el('img'); i.src = c.i; i.alt = ''; v.append(i); }
   s.cc = el('div', 'cc'); const t = el('div', 'ctl');
   t.append(button('snd', muted || forced ? 'mut' : 'snd', 'Sound', () => setMuted(!(muted || forced))));
-  if (!c.yt) t.append(button('ccb', 'cc', 'Subtitles', () => { prefs.cc = !prefs.cc; keep(); flags(); }));
-  s.f.append(v, s.cc, el('div', 'big', ico('play')), el('div', 'x2t', '2×'), t);
+  if (!c.yt) t.append(button('ccb', '', 'Subtitles', () => turn('cc')));
+  s.f.append(v, s.cc, el('div', 'big', ico('play')), el('div', 'x2t', '2×'), t); $('.ccb', t) && ccFace($('.ccb', t));
   if (c.yt) return;
   const bar = el('div', 'bar', '<i></i><em></em>'); s.f.append(bar);
   const to = e => { const b = bar.getBoundingClientRect(); if (V.duration) { V.currentTime = Math.min(.998, Math.max(0, (e.clientX - b.left) / b.width)) * V.duration; tick(); } };
@@ -133,18 +148,28 @@ function gestures(s) {
   const skip = e => e.target.closest('a,button,.bar');
   f.onpointerdown = e => {
     if (e.button || skip(e) || s.st) return; held = false; x0 = e.clientX; y0 = e.clientY; const b = f.getBoundingClientRect(), r = (x0 - b.left) / b.width;
-    hold = setTimeout(() => { held = true; buzz(12); if (c.v && (r < .27 || r > .73)) { fast = true; V.playbackRate = 2; s.classList.add('x2'); } else options(c); }, 480);
+    if (s.mem) return; hold = setTimeout(() => { held = true; buzz(12); if (c.v && (r < .27 || r > .73)) { fast = true; V.playbackRate = 2; s.classList.add('x2'); } else options(c); }, 480);
   };
   const off = () => { clearTimeout(hold); if (fast) { fast = false; V.playbackRate = prefs.rate; s.classList.remove('x2'); } };
   f.onpointermove = e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 9) clearTimeout(hold); };
   f.onpointerup = f.onpointercancel = f.onpointerleave = off;
   f.oncontextmenu = e => { if (TOUCH.matches) e.preventDefault(); };
   f.onclick = e => {
-    if (held) { held = false; return; } if (skip(e) || s.st) return;
+    if (held) { held = false; return; } if (skip(e) || s.st) return; if (s.mem) return uncover(s);
     const now = performance.now(), b = f.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (now - last < 300) { clearTimeout(timer); last = 0; like(c, true); burst(f, x, y); return; }
     last = now; timer = setTimeout(() => { last = 0; tap(s, x / b.width); }, 280);
   };
+}
+/* learn it by heart: the words are covered, a tap uncovers the next few, at the end they are covered again */
+function mem(s) {
+  if (s.mem) return unmem(s); s.mem = true; s.classList.add('mem', 'hold'); s.classList.remove('clear'); const x = button('ib mx', 'x', 'Done', () => unmem(s)); s.mx = x; s.f.append(x); $$('.wd', s.f).forEach(w => w.classList.remove('up')); flash(s, 'mem');
+}
+function unmem(s) { if (!s.mem) return; s.mem = false; s.classList.remove('mem', 'hold'); if (s.mx) s.mx.remove(); }
+function uncover(s) {
+  const W = $$('.sl.now .wd', s.f).filter(w => !w.closest('.w')), L = W.filter(w => !w.classList.contains('up')); buzz(5);
+  if (!L.length) { if (s.i < s.sls.length - 1) return slide(s, 1, true); return W.forEach(w => w.classList.remove('up')); }
+  for (let i = 0; i < L.length && i < 6; i++) { L[i].classList.add('up'); if (i > 1 && /[,.;:!?”)]$/.test(L[i].textContent)) break; }
 }
 function tap(s, r) {
   if (s !== active) return;
@@ -163,11 +188,13 @@ function save(c) { buzz(8); saved = toggle(saved, c.id); store.set('saved', save
 
 /* the biggest lettering that fits on every slide of the post */
 const NAVTOP = () => $('#top').offsetHeight || 56;
+/* the few longest words of a slide: only one of them can be too wide (their moving in does not count as width) */
+const longest = q => q.lw ||= [...q.querySelectorAll('.wd')].sort((a, b) => b.textContent.length - a.textContent.length).slice(0, 5);
 function fit(s) {
   const f = s.f; if (!s.c.b || !f || !f.clientHeight) return;
   const H = f.clientHeight, W = f.clientWidth, out = DESK.matches, cap = s.cap.offsetHeight, max = Math.min(42, Math.round(W * .1));
   const box = (l, r, t, b) => ['l', 'r', 't', 'b'].forEach((k, i) => f.style.setProperty('--q' + k, [l, r, t, b][i] + 'px'));
-  const size = z => { f.style.setProperty('--fs', z + 'px'); return s.qs.every(q => q.firstChild.offsetHeight <= q.clientHeight && q.firstChild.scrollWidth <= q.clientWidth + 1); };
+  const size = z => { f.style.setProperty('--fs', z + 'px'); return s.qs.every(q => q.firstChild.offsetHeight <= q.clientHeight && longest(q).every(w => w.offsetWidth <= q.clientWidth + 1)); };
   const best = top => { let a = 11, b = top, ok = 11; while (a <= b) { const z = a + b >> 1; if (size(z)) { ok = z; a = z + 1; } else b = z - 1; } size(ok); return ok; };
   if (s.st) { box(30, 30, 96, 104); return best(max); }
   if (out) { box(38, 38, 46, Math.max(cap + 46, H * .27)); if (best(max) >= 27) return; box(38, 38, 46, cap + 46); return best(max); }
@@ -207,25 +234,38 @@ function tick() {
   subtitle(active, t);
 }
 const loop = () => { tick(); raf = requestAnimationFrame(loop); };
-V.onplaying = () => { cancelAnimationFrame(raf); loop(); }; V.onpause = V.onseeked = () => { if (V.paused) cancelAnimationFrame(raf); tick(); };
+V.onplaying = () => { V.classList.add('vis'); cancelAnimationFrame(raf); loop(); }; V.onpause = V.onseeked = () => { if (V.paused) cancelAnimationFrame(raf); tick(); };
 V.onended = () => { if (tale) nextTale(1); else if (prefs.auto) step(1); };
 V.onloadedmetadata = () => { V.playbackRate = prefs.rate; };
 
+/* English, Norwegian, both or none. The line grows upwards from one fixed height, the second language stands under it */
+const norsk = (id, k) => (NORSK[id] || [])[k] || '';
+function ccFace(b) { const l = { both: 'EN<br>NO', en: 'EN', no: 'NO' }[prefs.sub]; b.innerHTML = l ? `<b class="lg">${l}</b>` : ico('cc'); b.classList.toggle('no', !l); }
+function wordsOf(p, t) { t.split(' ').forEach((w, i) => p.append(i ? ' ' : '', txt('span', '', w))); return p; }
 function subtitle(s, t) {
   const L = SUBS[s.c.id]; if (!L || !s.cc) return;
   let k = L.findIndex(x => t < x[1]); if (k >= 0 && t < L[k][0]) k = -1;
   if (k !== s.k) {
-    s.k = k; s.j = -1; s.cc.replaceChildren();
-    if (k >= 0) { const p = el('p', L[k][4] ? 'ar' : ''); if (L[k][4]) { p.dir = 'rtl'; p.lang = 'ar'; p.textContent = L[k][2]; } else L[k][2].split(' ').forEach((w, i) => p.append(i ? ' ' : '', txt('span', '', w))); s.cc.append(p); }
-    if (k >= 0) spoken(s.c.id, k);
+    s.k = k; s.j = s.n = -1; s.cc.replaceChildren(); s.cc.className = 'cc';
+    if (k >= 0) {
+      const x = L[k], no = norsk(s.c.id, k);
+      if (x[4] === 1) { const p = txt('p', 'ar', x[2]); p.dir = 'rtl'; p.lang = 'ar'; s.cc.append(p); }
+      else if (prefs.sub === 'no' && no) { const p = wordsOf(el('p', 'nb' + (x[4] ? ' all' : '')), no); p.lang = 'nb'; s.cc.append(p); }
+      else { s.cc.append(wordsOf(el('p', 'en' + (x[4] ? ' all' : '')), x[2])); if (prefs.sub === 'both' && no) { const p = txt('p', 'sm', no); p.lang = 'nb'; s.cc.append(p); s.cc.classList.add('two'); } }
+      spoken(s.c.id, k);
+    }
   }
-  if (k >= 0 && !L[k][4]) { const T = L[k][3]; let j = 0; while (j + 1 < T.length && T[j + 1] <= t) j++; if (j !== s.j) { s.j = j; [...s.cc.firstChild.children].forEach((x, i) => x.className = i < j ? 'a' : i === j ? 'b' : ''); } }
+  if (k < 0 || L[k][4]) return;
+  const p = s.cc.firstChild; if (!p) return; let j = 0;
+  if (p.classList.contains('en')) { const T = L[k][3]; while (j + 1 < T.length && T[j + 1] <= t) j++; }
+  else { const W = [...p.children].map(x => x.textContent.length + 1), all = W.reduce((a, b) => a + b, 0), at = (t - L[k][0]) / Math.max(.2, L[k][1] - L[k][0] - .15) * all; let n = 0; while (j + 1 < W.length && (n += W[j]) <= at) j++; }
+  if (j !== s.j) { s.j = j; [...p.children].forEach((x, i) => x.className = i < j ? 'a' : i === j ? 'b' : ''); }
 }
 function spoken(id, k) { $$(`.script[data-id="${id}"]`).forEach(b => { const o = $('.b', b), n = b.children[k]; if (o) o.classList.remove('b'); if (!n) return; n.classList.add('b'); if (!b.matches(':hover') || TOUCH.matches) b.scrollTo({ top: n.offsetTop - b.clientHeight * .4, behavior: 'smooth' }); }); }
 
 function stop() {
-  if (!active) return; const s = active; active = null; s.classList.remove('on', 'paused', 'hold', 'x2'); FX.stop();
-  if (s.c.v) { cancelAnimationFrame(raf); V.pause(); V.remove(); if (s.cc) s.cc.replaceChildren(); s.k = -2; }
+  if (!active) return; const s = active; active = null; s.classList.remove('on', 'paused', 'hold', 'x2'); FX.stop(); hum(); unmem(s);
+  if (s.c.v) { cancelAnimationFrame(raf); V.pause(); V.remove(); V.classList.remove('vis'); if (s.cc) s.cc.replaceChildren(); s.k = -2; }
   const f = $('iframe', s); if (f) f.remove();
 }
 const counted = new Set();
@@ -237,11 +277,13 @@ function activate(s) {
   if (s === active) return; stop(); if (!s) return;
   active = s; build(s); s.classList.add('on'); const c = s.c; remember(c); ambient(c);
   if (c.b) {
-    s.sls[s.i].classList.add('said'); FX.start(s.bg, c.g);
-    if (s.sls.length > 1 && prefs.peek < 2 && !s.st && !CALM) { prefs.peek++; keep(); setTimeout(() => s === active && s.sls && s.sls.forEach(x => x.animate([{ transform: 'none' }, { transform: 'translateX(-46px)', offset: .45, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1100, easing: 'ease-in-out' })), 1900); }
+    s.sls[s.i].classList.add('said');
+    if (s.sls.length > 1 && prefs.peek < 2 && !s.mem && !s.st && !CALM) { prefs.peek++; keep(); setTimeout(() => s === active && s.sls && s.sls.forEach(x => x.animate([{ transform: 'none' }, { transform: 'translateX(-46px)', offset: .45, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1100, easing: 'ease-in-out' })), 1900); }
   }
+  if (c.g) FX.start(s.bg, c.g);
+  hum();
   if (c.v) {
-    V.loop = !prefs.auto && !tale; V.src = c.v; s.style.setProperty('--p', 0); s.v.append(V); play();
+    V.loop = !prefs.auto && !tale; V.src = c.v; s.style.setProperty('--p', 0); s.v.append(V); if (ctx && ctx.t && ctx.id === c.id) { const at = ctx.t; ctx.t = 0; V.addEventListener('loadedmetadata', () => V.currentTime = at, { once: true }); } play();
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: c.n, artwork: [{ src: new URL(c.i, location.href).href, sizes: '405x720', type: 'image/jpeg' }] }); } catch {}
   }
   if (c.yt) {
@@ -266,13 +308,18 @@ let lock = null;
 async function awake() { try { if (prefs.auto && !document.hidden && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!prefs.auto && lock) lock.release(); } catch {} }
 
 /* the colour of the photo flows into the whole app */
+/* the sound of the place in the photo: sea, rain, wind, fire. Never under a clip */
+function hum() { if (typeof Sound === 'undefined') return; const c = active && active.c, k = prefs.hum && c && c.b && !document.hidden ? PHOTO[c.g].snd || 'wind' : ''; k ? Sound.play(k) : Sound.stop(); root.classList.toggle('onq', !!(c && c.b)); }
 let layer = 0, lit = '';
 function ambient(c) {
-  root.style.setProperty('--ac', c && c.b ? PHOTO[c.g].ac : '#b7d3a6'); if (!DESK.matches) return;
-  const u = !c ? 'url(bg/tide-b.webp)' : c.b ? `url(bg/${c.g}-b.webp)` : `url(${c.i})`; if (u === lit) return; lit = u; layer ^= 1;
+  root.style.setProperty('--ac', c && c.g ? PHOTO[c.g].ac : '#b7d3a6'); if (!DESK.matches) return;
+  const u = !c ? 'url(bg/tide-b.webp)' : c.g ? `url(bg/${c.g}-b.webp)` : `url(${c.i})`; if (u === lit) return; lit = u; layer ^= 1;
   const L = $('#amb').children; L[layer].style.backgroundImage = u; L[layer].classList.add('on'); L[layer ^ 1].classList.remove('on');
 }
-function flags() { root.classList.toggle('nocc', !prefs.cc); root.classList.toggle('auto', prefs.auto); root.style.setProperty('--qf', FONTS[prefs.font] || FONTS[0]); FX.toggle(prefs.fx); root.classList.toggle('plain', !prefs.fx); $('#auto').hidden = !prefs.auto; V.loop = !prefs.auto && !tale; V.playbackRate = prefs.rate; }
+function flags() {
+  root.classList.toggle('nocc', !prefs.sub); root.classList.toggle('auto', prefs.auto); root.style.setProperty('--qf', (FONTS[prefs.font - 1] || FONTS[0]).id); FX.toggle(prefs.fx); root.classList.toggle('plain', !prefs.fx);
+  $('#auto').hidden = !prefs.auto; const h = $('#hum'); h.innerHTML = ico(prefs.hum ? 'wave' : 'wave0'); h.classList.toggle('on', prefs.hum); $$('.ccb').forEach(ccFace); V.loop = !prefs.auto && !tale; V.playbackRate = prefs.rate;
+}
 
 /* ---------- feeds ---------- */
 const shuffle = (a, r = Math.random) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -285,7 +332,7 @@ function order(pool, first) {
   let p = first && first.b ? first : null, used = 0, clips = 0;
   while (q.length) {
     const big = p && (p.x || []).length > 2, ok = q.slice(0, 26);
-    let i = p ? ok.findIndex(c => acc(c) !== acc(p) && c.g !== p.g && !(big && (c.x || []).length > 2)) : 0;
+    let i = p ? ok.findIndex(c => acc(c) !== acc(p) && c.g !== p.g && c.f !== p.f && !(big && (c.x || []).length > 2)) : 0;
     if (i < 0) i = ok.findIndex(c => c.b !== p.b && c.g !== p.g); if (i < 0) i = ok.findIndex(c => c.g !== p.g); if (i < 0) i = 0;
     p = q.splice(i, 1)[0]; out.push(p);
     used++; while (v.length && used >= 2 + clips * gap) { out.push(v.shift()); clips++; }
@@ -366,11 +413,11 @@ function detail(c) {
   const d = el('div', 'dt'), b = el('div', 'db'), [list, form] = jot(c);
   if (c.b) {
     const h = el('div', 'dh'), a = el('a', 'dc'), t = el('div'); a.href = '#/book/' + c.b; a.setAttribute('aria-label', BOOKS[c.b].t); a.append(cover(c.b));
-    t.append(link('tt', BOOKS[c.b].t, '#/book/' + c.b), link('nm', BOOKS[c.b].a, '#/u/' + acc(c)), txt('span', 'sp', spot(c))); if (extra(c)) t.append(txt('small', '', extra(c))); h.append(a, t); b.append(h, list);
+    t.append(link('tt', BOOKS[c.b].t, '#/book/' + c.b), link('nm', BOOKS[c.b].a, '#/u/' + acc(c)), place1(c, 'sp')); if (extra(c)) t.append(txt('small', '', extra(c))); h.append(a, t); b.append(h, list);
     const pg = x => parseInt(x.p) || 0, mates = CARDS.filter(x => x.b === c.b && x !== c).sort((x, y) => Math.abs(pg(x) - pg(c)) - Math.abs(pg(y) - pg(c))).slice(0, 9); b.append(grid(mates));
   } else {
     const h = el('div', 'dh'), t = el('div'); t.append(txt('b', 'tt', c.n)); h.append(face(acc(c)), t, follow(acc(c))); b.append(h, list); const L = SUBS[c.id];
-    if (L) { const s = el('div', 'script'); s.dataset.id = c.id; L.forEach(x => { const p = el('button', x[4] ? 'ar' : ''); p.type = 'button'; p.append(txt('time', '', clock(x[0])), txt('span', '', x[2])); if (x[4]) { p.lastChild.dir = 'rtl'; p.lastChild.lang = 'ar'; } p.onclick = () => { if (active && active.c === c) { V.currentTime = x[0] + .02; if (V.paused) play(); } }; s.append(p); }); b.append(s); }
+    if (L) { const s = el('div', 'script'); s.dataset.id = c.id; L.forEach((x, i) => { const p = el('button', x[4] === 1 ? 'ar' : ''); p.type = 'button'; const no = norsk(c.id, i), y = x[4] === 1 ? x[2] : prefs.sub === 'no' && no ? no : x[2]; p.append(txt('time', '', clock(x[0])), txt('span', '', y)); if (x[4] === 1) { p.lastChild.dir = 'rtl'; p.lastChild.lang = 'ar'; } else if (no && prefs.sub !== 'no' && prefs.sub !== 'en') p.append(txt('i', '', no)); p.onclick = () => { if (active && active.c === c) { V.currentTime = x[0] + .02; if (V.paused) play(); } }; s.append(p); }); b.append(s); }
   }
   d.append(b, form); return d;
 }
@@ -394,7 +441,7 @@ const done = b => { const h = b.innerHTML; b.innerHTML = ico('ok'); b.classList.
 async function asPicture(c, b) {
   const M = marked(c), i = active && active.c === c && active.i || 0, last = i === M.length - 1; b.classList.add('wait');
   try {
-    const blob = await picture({ photo: c.g, font: FONTS[prefs.font], who: i ? '' : c.w, text: M[i].t, open: M[i].open, close: M[i].close, title: last ? BOOKS[c.b].t : '', line: spot(c), extra: extra(c) });
+    const blob = await picture({ photo: c.g, font: fontOf(c).id, look: fontOf(c), who: i ? '' : c.w, text: M[i].t, open: M[i].open, close: M[i].close, title: last ? BOOKS[c.b].t : '', line: spot(c), extra: extra(c) });
     const file = new File([blob], `athari-ilm-${c.id}${M.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' });
     const keepIt = () => fetchAs(URL.createObjectURL(blob), file.name);
     if (TOUCH.matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') keepIt(); }); else keepIt();
@@ -402,31 +449,60 @@ async function asPicture(c, b) {
   } catch { b.classList.remove('wait'); }
 }
 function fetchAs(url, name) { const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); }
+/* a download with a ring that fills up; on a phone the file goes to the share sheet, where it can be saved to the photos */
+const parked = {};
+async function take(b, url, name, type) {
+  if (b.classList.contains('wait')) return;
+  const hand = async file => {
+    if (TOUCH.matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return true; if (e.name === 'NotAllowedError') { b.classList.add('ready'); return false; } fetchAs(URL.createObjectURL(file), name); } }
+    else fetchAs(URL.createObjectURL(file), name); return true;
+  };
+  if (parked[url]) { b.classList.remove('ready'); if (await hand(parked[url])) done(b); return; }
+  const h = b.innerHTML; b.classList.add('wait', 'ringed'); b.insertAdjacentHTML('beforeend', '<svg class="prog" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" pathLength="100"/></svg>');
+  try {
+    const r = await fetch(url); if (!r.ok) throw 0; const all = +r.headers.get('content-length') || 0, rd = r.body.getReader(), bits = []; let n = 0;
+    for (;;) { const { done: end, value } = await rd.read(); if (end) break; bits.push(value); n += value.length; b.style.setProperty('--g', all ? Math.min(100, n / all * 100) : 50); }
+    const file = parked[url] = new File(bits, name, { type }); b.classList.remove('wait', 'ringed'); b.innerHTML = h; if (await hand(file)) done(b);
+  } catch { b.classList.remove('wait', 'ringed'); b.innerHTML = h; b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 900); }
+}
+function getClip(c) {
+  const g = el('div', 'og big3'), f = `athari-ilm-${c.id}`, one = (html, label, url, name) => { const b = button('op', '', label, () => take(b, url, name, 'video/mp4')); b.innerHTML = html; g.append(b); };
+  one(`<b class="lg">EN</b>${ico('cc')}`, 'Download with English subtitles', `${FILES}${c.id}-en.mp4`, f + '-en.mp4');
+  one(`<b class="lg">NO</b>${ico('cc')}`, 'Download with Norwegian subtitles', `${FILES}${c.id}-no.mp4`, f + '-no.mp4');
+  if (!c.m) one(ico('film'), 'Download without subtitles', c.v, f + '.mp4'); const d = el('div', 'ops'); d.append(g); openSheet(d);
+}
 const TOGGLES = {
   auto: b => { prefs.auto = !prefs.auto; if (prefs.auto && active && active.c.v) V.loop = false; awake(); },
-  spark: () => { prefs.fx = !prefs.fx; }, pen: () => { prefs.font = (prefs.font + 1) % FONTS.length; }, cc: () => { prefs.cc = !prefs.cc; }
+  spark: () => { prefs.fx = !prefs.fx; }, pen: () => { prefs.font = (prefs.font + 1) % (FONTS.length + 1); }, hum: () => { prefs.hum = !prefs.hum; },
+  cc: () => { prefs.sub = TONGUES[(TONGUES.indexOf(prefs.sub) + 1) % TONGUES.length]; }
 };
-const IS = { auto: () => prefs.auto, spark: () => prefs.fx, cc: () => prefs.cc, pen: () => false };
-function turn(k) { TOGGLES[k](); keep(); flags(); if (k === 'pen') { document.fonts.load(`30px ${FONTS[prefs.font]}`, 'aāḥ').then(refit); refit(); } if (k === 'spark' && prefs.fx && active && active.c.b) FX.start(active.bg, active.c.g); }
-function switches(list) { return list.map(([k, label]) => { const b = button('op' + (IS[k]() ? ' on' : ''), k, label, () => { turn(k); $$(`.op[data-k="${k}"]`).forEach(x => x.classList.toggle('on', IS[k]())); buzz(8); }); b.dataset.k = k; return b; }); }
+const IS = { auto: () => prefs.auto, spark: () => prefs.fx, cc: () => !!prefs.sub, pen: () => prefs.font > 0, hum: () => prefs.hum };
+function turn(k) {
+  TOGGLES[k](); keep(); flags(); if (k === 'hum') hum();
+  if (k === 'cc') { if (active && active.c.v) { active.k = -2; tick(); } if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } }
+  if (k === 'pen') { $$('.card.quote').forEach(s => s.f && dress(s.f, s.c)); $$('.tile[data-id]').forEach(a => BY[a.dataset.id].b && dress(a, BY[a.dataset.id])); const c = active && active.c.b ? active.c : null; document.fonts.load(`30px ${c ? fontOf(c).id : (FONTS[prefs.font - 1] || FONTS[0]).id}`, 'aāḥ').then(refit); refit(); }
+  if (k === 'spark' && prefs.fx && active && active.c.g) FX.start(active.bg, active.c.g);
+}
+function switches(list) { return list.map(([k, label]) => { const b = button('op' + (IS[k]() ? ' on' : ''), k, label, () => { turn(k); $$(`.op[data-k="${k}"]`).forEach(x => { x.classList.toggle('on', IS[k]()); if (k === 'cc') ccFace(x); }); buzz(8); }); b.dataset.k = k; if (k === 'cc') ccFace(b); return b; }); }
 function options(c) {
   const d = el('div', 'ops'), g = el('div', 'og'), h = el('div', 'og'), url = address(c);
   if (navigator.share) g.append(button('op', 'share', 'Share', () => navigator.share({ text: written(c), url }).catch(() => {})));
   g.append(button('op', 'link', 'Copy link', async b => await copy(url) && done(b)));
   if (c.b) g.append(button('op', 'copy', 'Copy text', async b => await copy(written(c)) && done(b)), button('op', 'pic', 'Save as picture', b => asPicture(c, b)));
-  if (c.v) g.append(button('op', 'get', 'Download', b => { fetchAs(c.v, `athari-ilm-${c.id}.mp4`); done(b); }));
-  h.append(...switches([['auto', 'Auto scroll'], ...(c.b ? [['pen', 'Lettering'], ['spark', 'Effects']] : [['cc', 'Subtitles']])]));
+  if (c.v) g.append(button('op', 'get', 'Download', () => getClip(c)));
+  if (c.b && active && active.c === c && !active.st) g.append(button('op', 'mem', 'Learn by heart', () => { closeSheet(); mem(active); }));
+  h.append(...switches([['auto', 'Auto scroll'], ...(c.b ? [['pen', 'Lettering'], ['spark', 'Moving picture'], ['hum', 'Nature sound']] : [['cc', 'Subtitles']])]));
   if (c.v) { const r = button('op sp' + (prefs.rate > 1 ? ' on' : ''), '', 'Speed', b => { prefs.rate = RATES[(RATES.indexOf(prefs.rate) + 1) % RATES.length]; keep(); flags(); b.textContent = prefs.rate + '×'; b.classList.toggle('on', prefs.rate > 1); }); r.textContent = prefs.rate + '×'; h.append(r); }
   d.append(g, h); openSheet(d);
 }
-$('#auto').onclick = () => { turn('auto'); };
+$('#auto').onclick = () => { turn('auto'); }; $('#hum').onclick = () => { turn('hum'); buzz(8); };
 
 /* ---------- pages ---------- */
-function tile(c, list, big) {
-  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv')); a.href = '#/c/' + c.id; a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a); };
+function tile(c, list, big, at) {
+  const a = el('a', 'tile ' + (c.b ? 'g-' + c.g : 'tv')); a.href = '#/c/' + c.id; a.dataset.id = c.id; if (c.b) dress(a, c); a.setAttribute('aria-label', title(c)); a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openAt(list, c.id, a, at != null ? Math.max(.05, SUBS[c.id][at][0] - .3) : 0); };
   if (c.b) { a.append(txt('p', '', c.t.replace(/\n/g, ' '))); if (c.x) a.insertAdjacentHTML('beforeend', `<em>${ico('stack')}</em>`); if (big) { a.style.setProperty('--l', Math.max(4, Math.min(9, Math.round(c.t.length / 17)))); const w = el('span', 'by'); w.append(face(acc(c), 'i'), txt('b', '', PEOPLE[acc(c)].n)); a.append(w); } }
   else {
-    const i = el('img'); i.src = c.i; i.alt = ''; i.loading = 'lazy'; a.append(i); a.insertAdjacentHTML('beforeend', `<em>${ico('play')}${c.d ? clock(c.d) : ''}</em>`); if (big) a.append(txt('span', 'tn', c.n));
+    const i = el('img'); i.src = c.i; i.alt = ''; i.loading = 'lazy'; a.append(i); a.insertAdjacentHTML('beforeend', `<em>${ico('play')}${at != null ? clock(SUBS[c.id][at][0]) : c.d ? clock(c.d) : ''}</em>`); if (at != null) { a.classList.add('hit'); a.append(txt('span', 'tn', SUBS[c.id].slice(at, at + 3).filter(x => x[4] !== 1).map(x => x[2]).join(' '))); } else if (big) a.append(txt('span', 'tn', c.n));
     if (c.v && !TOUCH.matches) { let v; a.onpointerenter = () => { v = el('video'); v.src = c.v; v.muted = v.loop = v.playsInline = true; a.append(v); v.play().catch(() => {}); v.onplaying = () => v.classList.add('on'); }; a.onpointerleave = () => { if (v) { v.pause(); v.removeAttribute('src'); v.remove(); v = null; } }; }
   }
   if (liked.includes(c.id)) a.insertAdjacentHTML('beforeend', `<u>${ico('heart')}</u>`);
@@ -434,14 +510,19 @@ function tile(c, list, big) {
 }
 const stagger = g => { [...g.children].slice(0, 24).forEach((x, i) => x.style.setProperty('--i', i)); return g; };
 function grid(list, icon) { if (!list.length) return el('div', 'none', ico(icon || 'quote')); const g = el('div', 'grid'); g.append(...list.map(c => tile(c, list))); return stagger(g); }
-function wall(list) { if (!list.length) return el('div', 'none', ico('search')); const g = el('div', 'wall'); g.append(...list.map(c => tile(c, list, true))); return stagger(g); }
+function wall(list, at = {}) { if (!list.length) return el('div', 'none', ico('search')); const g = el('div', 'wall'); g.append(...list.map(c => tile(c, list, true, at[c.id]))); return stagger(g); }
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652ʿʾ'‘’`]/g, '').toLowerCase();
-const hay = c => c.hay || (c.hay = plain([c.t || '', c.w || '', c.b ? BOOKS[c.b].t + ' ' + BOOKS[c.b].a : c.n, PEOPLE[acc(c)].n, c.r || '', (c.h || []).join(' '), (SUBS[c.id] || []).map(x => x[2]).join(' ')].join(' ')));
+const hay = c => c.hay || (c.hay = plain([c.t || '', c.w || '', c.b ? BOOKS[c.b].t + ' ' + BOOKS[c.b].a : c.n, PEOPLE[acc(c)].n, c.r || '', (c.h || []).join(' '), (SUBS[c.id] || []).map(x => x[2]).join(' '), (NORSK[c.id] || []).join(' ')].join(' ')));
+/* the moment in a clip where the searched words are said */
+function moment(c, s) {
+  const L = SUBS[c.id]; if (!L || s.every(w => plain(c.n).includes(w))) return; const T = L.map((x, i) => plain(x[2] + ' ' + norsk(c.id, i)));
+  for (let n = 1; n < 4; n++) for (let i = 0; i + n <= T.length; i++) { const j = T.slice(i, i + n).join(' '); if (s.every(w => j.includes(w))) return i; }
+}
 const count = (i, n) => `<span class="ct">${ico(i)}<b>${n}</b></span>`;
 function person(k) { const r = el('a', 'row'), d = el('div'); r.href = '#/u/' + k; const n = CARDS.filter(c => acc(c) === k).length; d.append(txt('b', '', PEOPLE[k].n)); d.insertAdjacentHTML('beforeend', count(PEOPLE[k].b.length ? 'quote' : 'play', n)); r.append(face(k, 'span'), d, follow(k)); return r; }
 function book(k) {
   const a = el('a', 'bk'), n = CARDS.filter(c => c.b === k), s = n.filter(c => seen.includes(c.id)).length, w = el('div', 'bw'); a.href = '#/book/' + k; w.append(cover(k));
-  a.append(w, txt('b', '', BOOKS[k].t), txt('span', '', BOOKS[k].a), el('i', 'pr', `<i style="width:${s / n.length * 100}%"></i>`)); return a;
+  const r = reads()[k], done = r ? r.p / r.n : 0; a.append(w, txt('b', '', BOOKS[k].t), txt('span', '', BOOKS[k].a), el('i', 'pr' + (r ? ' rd' : ''), `<i style="width:${(r ? done : s / n.length) * 100}%"></i>`)); return a;
 }
 function rings() { const r = el('div', 'rings'); r.append(...keys().map(k => { const d = el('div', 'rg'); d.append(ring(k, true), link('', PEOPLE[k].n, '#/u/' + k)); return d; })); return r; }
 
@@ -454,16 +535,29 @@ function discover(tag) {
     const s = plain(q.value.trim()).split(/\s+/).filter(Boolean);
     if (!s.length) return out.replaceChildren(wall(shuffle(CARDS.filter(c => !tag || (c.h || []).includes(tag)), seeded(today() + (tag || '')))));
     const hit = t => s.every(x => t.includes(x)), P = Object.keys(PEOPLE).filter(k => hit(plain(PEOPLE[k].n))), B = Object.keys(BOOKS).filter(k => hit(plain(BOOKS[k].t + ' ' + BOOKS[k].a))), L = CARDS.filter(c => hit(hay(c)));
-    const o = []; if (P.length) o.push(...P.map(person)); if (B.length) { const g = el('div', 'shelf low'); g.append(...B.map(book)); o.push(g); } o.push(wall(L)); out.replaceChildren(...o);
+    const o = []; if (P.length) o.push(...P.map(person)); if (B.length) { const g = el('div', 'shelf low'); g.append(...B.map(book)); o.push(g); } const at = {}; L.forEach(c => { const k = c.v ? moment(c, s) : null; if (k != null) at[c.id] = k; }); o.push(wall(L, at)); out.replaceChildren(...o);
   };
   let t; q.oninput = () => { asked = q.value; clearTimeout(t); t = setTimeout(fill, 130); }; q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') q.blur(); };
   fill(); w.append(f, rings(), chips, out); return w;
 }
+const reads = () => store.get('reads', {});
+/* the books you are in the middle of, the last one first */
+function going() { const r = reads(); return Object.keys(r).filter(k => BOOKS[k] && r[k].p > 1 && r[k].p < r[k].n).sort((a, b) => (r[b].t || 0) - (r[a].t || 0)); }
+function lockChip() { const o = typeof Library !== 'undefined' && Library.open; const b = button('ib lk' + (o ? ' on' : ''), o ? 'open' : 'lock', o ? 'Books are open on this device' : 'Unlock the books', () => o || Reader.ask?.().then(ok => ok && route(true))); return b; }
 function shelf() { const g = el('div', 'shelf'); g.append(...Object.keys(BOOKS).map(book)); return stagger(g); }
 function bookPage(k) {
   const L = CARDS.filter(c => c.b === k), h = el('div', 'bh'), B = BOOKS[k], s = L.filter(c => seen.includes(c.id)).length, w = el('div', 'bw'), a = el('a', 'by'); h.style.setProperty('--cv', `url(${B.c})`); w.append(cover(k)); tilt(w);
-  a.href = '#/u/' + B.k; a.append(face(B.k, 'span'), txt('b', '', B.a)); const c = el('div', 'cts', count('quote', L.length) + count('eye', s) + count('heart', L.filter(x => liked.includes(x.id)).length));
-  h.append(w, txt('h1', '', B.t), a, c, el('i', 'pr', `<i style="width:${s / L.length * 100}%"></i>`), button('go', 'play', 'Play', () => openAt(L, (L.find(x => !seen.includes(x.id)) || L[0]).id))); return [h, grid(L)];
+  a.href = '#/u/' + B.k; a.append(face(B.k, 'span'), txt('b', '', B.a)); const c = el('div', 'cts', (hasBook(k) && Library.pages?.(k) ? count('book', Library.pages(k)) : '') + count('quote', L.length) + count('eye', s) + count('heart', L.filter(x => liked.includes(x.id)).length));
+  h.append(w, txt('h1', '', B.t), a, c, el('i', 'pr', `<i style="width:${s / (L.length || 1) * 100}%"></i>`), el('div', 'gos')); const g = $('.gos', h);
+  if (hasBook(k)) g.append(button('go main', 'book', 'Read the book', () => read(k)));
+  if (L.length) g.append(button('go', 'play', 'Play the quotes', () => openAt(L, (L.find(x => !seen.includes(x.id)) || L[0]).id)));
+  if (hasBook(k)) g.append(button('go', 'get', 'Download the book', b => getBook(k, b))); const r = reads()[k]; if (r) $('.pr i', h).style.width = r.p / r.n * 100 + '%'; return [h, grid(L)];
+}
+async function getBook(k, b) {
+  if (!Library.open) return read(k); if (b.classList.contains('wait')) return; const h = b.innerHTML; b.classList.add('wait', 'ringed');
+  b.insertAdjacentHTML('beforeend', '<svg class="prog" viewBox="0 0 74 46"><rect x="2" y="2" width="70" height="42" rx="21" pathLength="100"/></svg>');
+  try { await Library.download(k, BOOKS[k].t.replace(/[^\p{L}\p{N} ,'()-]/gu, '').trim() + '.pdf', p => b.style.setProperty('--g', p * 100)); b.classList.remove('wait', 'ringed'); b.innerHTML = h; done(b); }
+  catch { b.classList.remove('wait', 'ringed'); b.innerHTML = h; b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 900); }
 }
 function userPage(k) {
   const p = PEOPLE[k], L = CARDS.filter(c => acc(c) === k), h = el('div', 'uh g-' + p.g), c = el('div', 'cts', count(p.b.length ? 'quote' : 'play', L.length) + (p.b.length ? count('books', p.b.length) : '') + count('heart', L.filter(x => liked.includes(x.id)).length));
@@ -476,12 +570,13 @@ function mePage(tab) {
   h.append(el('div', 'orb', `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="54" pathLength="100" style="stroke-dasharray:${(pct * 100).toFixed(1)} 100"/></svg><div>${ico('flame')}<b>${streak()}</b></div>`));
   const D = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; }), top = Math.max(1, ...D.map(d => days[today(d)] || 0));
   D.forEach((d, i) => { const n = days[today(d)] || 0; w.insertAdjacentHTML('beforeend', `<div class="${i === 6 ? 'on' : ''}"><u>${n || ''}</u><i style="--h:${n / top}"></i><b>${d.getDate()}</b></div>`); });
-  h.append(w); const g = el('div', 'og'); g.append(...switches([['auto', 'Auto scroll'], ['pen', 'Lettering'], ['spark', 'Effects'], ['cc', 'Subtitles']])); h.append(g);
+  h.append(w); const g = el('div', 'og'); g.append(...switches([['auto', 'Auto scroll'], ['pen', 'Lettering'], ['spark', 'Moving picture'], ['hum', 'Nature sound'], ['cc', 'Subtitles']])); h.append(g);
+  const G = going(), sh = el('div', 'shelf row1'); sh.append(...G.map(book));
   const T = { liked: ['heart', pick(liked)], saved: ['save', pick(saved)], notes: ['note', N], seen: ['eye', pick(seen)] }, t = el('div', 'tabs2'); if (!T[tab]) tab = 'liked';
   Object.entries(T).forEach(([k, [i, l]]) => { const a = el('a', k === tab ? 'on' : '', ico(i) + `<b>${l.length}</b>`); a.href = '#/me/' + k; a.setAttribute('aria-label', k); t.append(a); });
   let body = grid(T[tab][1], T[tab][0]);
   if (tab === 'notes' && N.length) { body = el('div', 'nlist'); N.forEach(c => { const r = el('div', 'nr'), x = el('div'); (notes[c.id] || []).forEach(n => x.append(txt('p', '', n.t))); x.append(txt('span', '', title(c) + (c.b ? ' · ' + spot(c) : ''))); r.append(tile(c, N), x); body.append(r); }); }
-  return [h, t, body];
+  return G.length ? [h, sh, t, body] : [h, t, body];
 }
 function tilt(w) { if (TOUCH.matches || CALM) return; w.onpointermove = e => { const b = w.getBoundingClientRect(); w.style.setProperty('--rx', ((e.clientX - b.left) / b.width - .5) * 26 + 'deg'); w.style.setProperty('--ry', ((e.clientY - b.top) / b.height - .5) * -20 + 'deg'); }; w.onpointerleave = () => { w.style.removeProperty('--rx'); w.style.removeProperty('--ry'); }; }
 
@@ -489,8 +584,8 @@ function tilt(w) { if (TOUCH.matches || CALM) return; w.onpointermove = e => { c
 let view = null, ctx = null, shown = null, trail = [], pos = {}, backing = false;
 const pick = ids => ids.map(i => BY[i]).filter(Boolean);
 const go = h => { if (location.hash !== h) location.hash = h; else route(); };
-function openAt(list, id, node) {
-  ctx = { list: [...list], id }; closeSheet(); const jump = () => { location.hash = '#/v/' + id; route(); };
+function openAt(list, id, node, from = 0) {
+  ctx = { list: [...list], id, t: from }; closeSheet(); const jump = () => { location.hash = '#/v/' + id; route(); };
   if (!node || !document.startViewTransition || CALM || document.hidden) return jump();
   node.style.viewTransitionName = 'hero'; const t = document.startViewTransition(() => { node.style.viewTransitionName = ''; jump(); if (active) active.f.style.viewTransitionName = 'hero'; }); const f = () => { if (active && active.f) active.f.style.viewTransitionName = ''; $$('.frame').forEach(x => x.style.viewTransitionName = ''); }; t.finished.then(f, f); t.ready.catch(() => {});
 }
@@ -499,8 +594,25 @@ function show(v) {
   ['home', 'fol', 'clips', 'list', 'page'].forEach(id => $('#' + id).hidden = $('#' + id) !== v);
   root.classList.toggle('paged', v.id === 'page'); $('#step').classList.toggle('off', v.id === 'page');
 }
-function route() {
-  const h = location.hash; if (h === shown) return;
+/* the reader lies over the page or post that is open; closing it leaves you exactly there */
+let under = null;
+const read = (b, p) => go(`#/read/${b}` + (p ? '/' + p : ''));
+function openBook(b, p) {
+  stop(); const marks = CARDS.filter(c => c.b === b && c.pg).map(c => c.pg);
+  Reader.open(b, { page: p || undefined, title: BOOKS[b].t, marks, at: reads()[b]?.p, onpage: (n, all) => { const r = reads(); r[b] = { p: n, n: all, t: Date.now() }; store.set('reads', r); }, onclose: () => under && goBack() });
+}
+async function unlock(code) {
+  const ok = await Library.unlock(code); history.replaceState(null, '', '#/books'); shown = null; route(); if (ok) { const s = el('div', 'opened', ico('open')); document.body.append(s); buzz([12, 40, 18]); setTimeout(() => s.remove(), 1900); }
+}
+function route(again) {
+  const h = location.hash; if (h === shown && again !== true) return;
+  const [, R = '', RB, RP] = h.split('/');
+  if (R === 'read' && BOOKS[RB] && hasBook(RB)) {
+    if (!view) { shown = '#/books'; show($('#page')); $('#page').className = 'page p-books'; $('#page').replaceChildren(shelf()); $('#nav [data-v=books]').classList.add('on'); }
+    closeSheet(); if (tale) closeTale(); backing = false; if (!under) under = { h: shown }; shown = h; return openBook(RB, +RP);
+  }
+  if (under) { const u = under; under = null; Reader.close(); if (h === u.h) { shown = h; backing = false; if (isFeed()) activate(view.children[place(view)]); else if (h.startsWith('#/book') || h.startsWith('#/me')) { shown = null; backing = true; route(); } return; } shown = u.h; }
+  if (R === 'unlock' && RB && typeof Library !== 'undefined') { unlock(decodeURIComponent(RB)); return; }
   if (shown != null) { if (view && view.id === 'page') pos[shown] = view.scrollTop; if (!backing) trail.push(shown); }
   const wasBack = backing; backing = false; shown = h; closeSheet(); if (tale) closeTale();
   const [, a = '', b, c] = h.split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
@@ -511,7 +623,7 @@ function route() {
   const page = (...n) => { show($('#page')); const p = $('#page'); p.className = 'page p-' + (a || 'x'); p.replaceChildren(...n); p.scrollTop = wasBack ? pos[h] || 0 : 0; p.classList.toggle('still', wasBack); ambient(null); syncPanel(); };
   const from = (list, id) => { const f = $('#list'); show(f); syncPanel(); start(f, list, null, Math.max(0, list.findIndex(x => x.id === id))); };
   if (a === 'discover' || a === 'tag') { page(discover(a === 'tag' ? b : '')); return; }
-  if (a === 'books') return page(shelf());
+  if (a === 'books') return page(...(typeof Library !== 'undefined' && Library.ok ? [lockChip()] : []), shelf());
   if (a === 'book' && BOOKS[b]) { const l = CARDS.filter(x => x.b === b); return c ? from(l, c) : page(...bookPage(b)); }
   if (a === 'u' && PEOPLE[b]) return page(...userPage(b));
   if (a === 'saved' || a === 'liked') { const l = pick(a === 'saved' ? saved : liked); return b && l.length ? from(l, b) : page(...mePage(a)); }
@@ -526,17 +638,17 @@ function route() {
   !f.children.length || first ? start(f, order(CARDS, first), () => order(CARDS)) : resume(f);
 }
 function resume(f) { $$('.card', f).forEach(s => { if (!s.f) return; fit(s); if (s.sl) { s.mv = performance.now(); s.sl.scrollLeft = s.i * s.sl.clientWidth; } }); near(f); activate(f.children[place(f)]); }
-const goBack = () => { const p = trail.pop(); backing = true; if (p == null || p === shown) { location.hash = '#/'; } else location.hash = p || '#/'; if (location.hash === shown) backing = false; };
+const goBack = () => { if (under) { const h = under.h; backing = true; location.hash = h || '#/'; return; } const p = trail.pop(); backing = true; if (p == null || p === shown) { location.hash = '#/'; } else location.hash = p || '#/'; if (location.hash === shown) backing = false; };
 $('#back').onclick = goBack;
 /* pressing the page you are on takes you to the top, and the feed brings new posts */
 $('#nav').onclick = $('#tabs').onclick = e => { const a = e.target.closest('a'); if (!a || a.getAttribute('href') !== (location.hash || '#/')) return; e.preventDefault(); if (isFeed()) { const i = a.querySelector('svg'); if (i && !CALM) i.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 700, easing: 'ease-in-out' }); start(view, view.refill ? view.refill() : [...view.children].map(s => s.c), view.refill); } else view.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('#mark').onclick = e => { if ((location.hash || '#/') === '#/') { e.preventDefault(); $('#nav [data-v=home]').click(); } };
-addEventListener('hashchange', route);
-function refit() { if (!isFeed()) return; $$('.card', view).forEach(s => { if (s.f) { fit(s); if (s.sl) { s.mv = performance.now(); s.sl.scrollLeft = s.i * s.sl.clientWidth; } } }); if (active && active.parentNode === view) view.scrollTop = active.offsetTop; if (active && active.c.b) FX.start(active.bg, active.c.g); if (tale && active) fit(active); }
+addEventListener('hashchange', () => route());
+function refit() { if (!isFeed()) return; $$('.card', view).forEach(s => { if (s.f) { fit(s); if (s.sl) { s.mv = performance.now(); s.sl.scrollLeft = s.i * s.sl.clientWidth; } } }); if (active && active.parentNode === view) view.scrollTop = active.offsetTop; if (active && active.c.g) FX.start(active.bg, active.c.g); if (tale && active) fit(active); }
 let rz; addEventListener('resize', () => { if (document.activeElement?.matches('textarea,input') && TOUCH.matches) return; clearTimeout(rz); rz = setTimeout(() => { syncPanel(); refit(); }, 120); });
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input,textarea')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || under || e.target.matches?.('input,textarea')) return;
   const k = e.key, on = active && isFeed() && !tale, stopIt = () => e.preventDefault();
   if (k === 'Escape') { if (!$('#sheet').hidden) return closeSheet(); if (tale) return closeTale(); if (!$('#back').hidden) return goBack(); return; }
   if (tale) { if (k === 'ArrowRight' || k === ' ' || k === 'ArrowDown') { stopIt(); nextTale(1); } if (k === 'ArrowLeft' || k === 'ArrowUp') { stopIt(); nextTale(-1); } return; }
@@ -546,18 +658,19 @@ addEventListener('keydown', e => {
   else if (k === 'ArrowRight' || k === 'ArrowLeft') { stopIt(); const d = k === 'ArrowRight' ? 1 : -1; if (active.sls && active.sls.length > 1) slide(active, d, true); else if (active.c.v && V.duration) V.currentTime = Math.max(0, Math.min(V.duration - .2, V.currentTime + d * 5)); }
   else if (k === ' ' && !e.target.closest('button,a')) { stopIt(); tap(active, .5); }
   else if (k === 'l') { like(active.c); if (liked.includes(active.c.id)) burst(active.f, active.f.clientWidth / 2, active.f.clientHeight / 2); }
-  else if (k === 's') save(active.c); else if (k === 'm') setMuted(!quiet()); else if (k === 'c') turn('cc'); else if (k === 'n') details(active.c); else if (k === 'a') turn('auto');
+  else if (k === 's') save(active.c); else if (k === 'm') setMuted(!quiet()); else if (k === 'c') turn('cc'); else if (k === 'n') details(active.c); else if (k === 'h') turn('hum'); else if (k === 'b' && active.c.pg && hasBook(active.c.b)) read(active.c.b, active.c.pg); else if (k === 'a') turn('auto');
 });
 
 /* ---------- begin ---------- */
 (async () => {
   const t0 = performance.now(); flags();
-  const d = await (await fetch('cards.json?v=4')).json();
-  BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
+  const d = await (await fetch('cards.json?v=5')).json();
+  FONTS = d.fonts || FONTS; flags(); BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
   $('#side').append(...Object.keys(PEOPLE).map(k => ring(k)));
-  fetch('subs.json?v=4').then(r => r.json()).then(s => { SUBS = s; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } }).catch(() => {});
-  await Promise.race([Promise.all([`30px ${FONTS[prefs.font] || 'Pen'}`, '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))), new Promise(r => setTimeout(r, 2500))]);
-  route();
+  Promise.all(['subs.json?v=5', 'subs-no.json?v=5'].map(f => fetch(f).then(r => r.json()).catch(() => ({})))).then(([s, n]) => { SUBS = s; NORSK = n; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } });
+  const lib = typeof Library === 'undefined' ? null : Library.load().then(() => Library.ok = true).catch(() => {});
+  await Promise.race([Promise.all([lib, ...['30px Pen', '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))]), new Promise(r => setTimeout(r, 2500))]);
+  route(true);
   setTimeout(() => { const s = $('#splash'); s.classList.add('out'); setTimeout(() => s.remove(), 700); }, Math.max(0, (CALM ? 300 : 1250) - (performance.now() - t0)));
   if (prefs.hint < 3 && !DESK.matches && isFeed()) { prefs.hint++; keep(); const h = el('div', 'swipe', ico('up') + ico('up')); $('#views').append(h); view.addEventListener('scroll', () => h.remove(), { once: true }); setTimeout(() => h.remove(), 9000); }
 })();
