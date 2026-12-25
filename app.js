@@ -96,7 +96,7 @@ function quote(s, c) {
   s.f.append(far, el('div', 'shade'), s.sl, s.seg);
   if (n > 1) {
     s.f.append(s.num); s.append(button('pv', 'left', 'Previous slide', () => slide(s, -1, true)), button('nx', 'right', 'Next slide', () => slide(s, 1, true)));
-    let tick = 0; s.sl.onscroll = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { if (!s.sl) return; const w = s.sl.clientWidth || 1, at = s.sl.scrollLeft / w; s.bg.style.setProperty('--px', (-at / (n - 1) * 5).toFixed(2) + '%'); if (performance.now() - (s.mv || 0) > 900) s.classList.add('man'); const i = Math.round(at); if (i !== s.i) setSlide(s, i); }); };
+    let tick = 0; s.sl.onscroll = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { const w = s.sl && s.sl.clientWidth; if (!w) return; const at = s.sl.scrollLeft / w; s.bg.style.setProperty('--px', (-at / (n - 1) * 5).toFixed(2) + '%'); if (performance.now() - (s.mv || 0) > 900) s.classList.add('man'); const i = Math.round(at); if (i !== s.i) setSlide(s, i); }); };
   }
   s.seg.addEventListener('animationend', () => { if (s !== active || s.classList.contains('hold')) return; if (s.i < n - 1) slide(s, 1); else if (tale) nextTale(1); else if (prefs.auto) step(1); });
   setSlide(s, s.i, true);
@@ -552,10 +552,10 @@ addEventListener('keydown', e => {
 /* ---------- begin ---------- */
 (async () => {
   const t0 = performance.now(); flags();
-  const d = await (await fetch('cards.json?v=3')).json();
+  const d = await (await fetch('cards.json?v=4')).json();
   BOOKS = d.books; PEOPLE = d.people; CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
   $('#side').append(...Object.keys(PEOPLE).map(k => ring(k)));
-  fetch('subs.json?v=3').then(r => r.json()).then(s => { SUBS = s; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } }).catch(() => {});
+  fetch('subs.json?v=4').then(r => r.json()).then(s => { SUBS = s; if (active && active.c.v) { active.k = -2; tick(); if (root.classList.contains('side')) { $('#panel').dataset.id = ''; syncPanel(); } } }).catch(() => {});
   await Promise.race([Promise.all([`30px ${FONTS[prefs.font] || 'Pen'}`, '30px Naskh', '15px Ui', '600 15px Ui'].map(f => document.fonts.load(f, 'aāḥﷺ'))), new Promise(r => setTimeout(r, 2500))]);
   route();
   setTimeout(() => { const s = $('#splash'); s.classList.add('out'); setTimeout(() => s.remove(), 700); }, Math.max(0, (CALM ? 300 : 1250) - (performance.now() - t0)));
